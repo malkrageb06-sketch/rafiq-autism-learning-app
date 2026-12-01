@@ -272,6 +272,15 @@ export function mergeProgressStates(
     };
   }
 
+  const localStory = local.interactiveStories;
+  const remoteStory = remote.interactiveStories;
+  const mergedScenes = Array.from(
+    new Set([...(localStory?.completedScenes ?? []), ...(remoteStory?.completedScenes ?? [])])
+  );
+  const mergedShapesScenes = Array.from(
+    new Set([...(localStory?.shapesIslandScenes ?? []), ...(remoteStory?.shapesIslandScenes ?? [])])
+  );
+
   return {
     ...local,
     stars: Math.max(local.stars, remote.stars ?? 0),
@@ -285,6 +294,29 @@ export function mergeProgressStates(
     routineTasks: {
       ...(remote.routineTasks ?? {}),
       ...local.routineTasks,
+    },
+    interactiveStories: {
+      emotionsCityCompleted: Boolean(
+        localStory?.emotionsCityCompleted || remoteStory?.emotionsCityCompleted
+      ),
+      completedScenes: mergedScenes,
+      badgeUnlocked: Boolean(localStory?.badgeUnlocked || remoteStory?.badgeUnlocked),
+      completionBonusClaimed: Boolean(
+        localStory?.completionBonusClaimed || remoteStory?.completionBonusClaimed
+      ),
+      completedAt: localStory?.completedAt ?? remoteStory?.completedAt ?? null,
+      shapesIslandCompleted: Boolean(
+        localStory?.shapesIslandCompleted || remoteStory?.shapesIslandCompleted
+      ),
+      shapesIslandScenes: mergedShapesScenes,
+      shapesIslandBadgeUnlocked: Boolean(
+        localStory?.shapesIslandBadgeUnlocked || remoteStory?.shapesIslandBadgeUnlocked
+      ),
+      shapesIslandBonusClaimed: Boolean(
+        localStory?.shapesIslandBonusClaimed || remoteStory?.shapesIslandBonusClaimed
+      ),
+      shapesIslandCompletedAt:
+        localStory?.shapesIslandCompletedAt ?? remoteStory?.shapesIslandCompletedAt ?? null,
     },
   };
 }

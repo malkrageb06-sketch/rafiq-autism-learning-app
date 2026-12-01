@@ -16,6 +16,7 @@ import { AskRafiqScreen } from './screens/AskRafiqScreen';
 import { DailyRoutineScreen } from './screens/DailyRoutineScreen';
 import { ParentDashboardScreen } from './screens/ParentDashboardScreen';
 import { AchievementsScreen } from './screens/AchievementsScreen';
+import { InteractiveStoryId, InteractiveStoryScreen } from './screens/InteractiveStoryScreen';
 import { playGentleTap } from './utils/audio';
 import { useConnectivityAndSync } from './hooks/useOnlineStatus';
 import {
@@ -74,6 +75,18 @@ const DEFAULT_PROGRESS: ProgressState = {
   routineTasks: {},
   aiQuestionsAsked: 0,
   dailyRewardClaimedDate: null,
+  interactiveStories: {
+    emotionsCityCompleted: false,
+    completedScenes: [],
+    badgeUnlocked: false,
+    completionBonusClaimed: false,
+    completedAt: null,
+    shapesIslandCompleted: false,
+    shapesIslandScenes: [],
+    shapesIslandBadgeUnlocked: false,
+    shapesIslandBonusClaimed: false,
+    shapesIslandCompletedAt: null,
+  },
 };
 
 const DEFAULT_USER: UserAccount = {
@@ -185,6 +198,31 @@ function loadPersistedData(): PersistedData {
           ...DEFAULT_PROGRESS.routineTasks,
           ...(parsed.progress?.routineTasks ?? {}),
         },
+        interactiveStories: {
+          emotionsCityCompleted: Boolean(parsed.progress?.interactiveStories?.emotionsCityCompleted),
+          completedScenes: Array.isArray(parsed.progress?.interactiveStories?.completedScenes)
+            ? parsed.progress.interactiveStories.completedScenes
+            : [],
+          badgeUnlocked: Boolean(parsed.progress?.interactiveStories?.badgeUnlocked),
+          completionBonusClaimed: Boolean(
+            parsed.progress?.interactiveStories?.completionBonusClaimed
+          ),
+          completedAt: parsed.progress?.interactiveStories?.completedAt ?? null,
+          shapesIslandCompleted: Boolean(
+            parsed.progress?.interactiveStories?.shapesIslandCompleted
+          ),
+          shapesIslandScenes: Array.isArray(parsed.progress?.interactiveStories?.shapesIslandScenes)
+            ? parsed.progress.interactiveStories.shapesIslandScenes
+            : [],
+          shapesIslandBadgeUnlocked: Boolean(
+            parsed.progress?.interactiveStories?.shapesIslandBadgeUnlocked
+          ),
+          shapesIslandBonusClaimed: Boolean(
+            parsed.progress?.interactiveStories?.shapesIslandBonusClaimed
+          ),
+          shapesIslandCompletedAt:
+            parsed.progress?.interactiveStories?.shapesIslandCompletedAt ?? null,
+        },
       },
     };
   } catch {
@@ -204,6 +242,7 @@ export default function App() {
   const [currentScreen, setCurrentScreen] = useState<ScreenId>(() =>
     initialData.isAuthenticated ? 'home' : 'splash'
   );
+  const [activeStoryId, setActiveStoryId] = useState<InteractiveStoryId>('shapes-island');
   const [user, setUser] = useState<UserAccount>(initialData.user);
   const [progress, setProgress] = useState<ProgressState>(initialData.progress);
 
@@ -300,6 +339,11 @@ export default function App() {
 
     setCurrentScreen(screen);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleOpenStory = (storyId: InteractiveStoryId) => {
+    setActiveStoryId(storyId);
+    navigateTo('interactive-stories');
   };
 
   const markLessonExplored = (moduleKey: ModuleKey) => {
@@ -443,6 +487,96 @@ export default function App() {
     });
   };
 
+  const handleCompleteStoryScene = (sceneId: string, starsReward: number): boolean => {
+    const existingScenes = progress.interactiveStories?.completedScenes ?? [];
+    const isNewScene = !existingScenes.includes(sceneId);
+
+    setProgress((prev) => {
+      const prevStory = prev.interactiveStories ?? DEFAULT_PROGRESS.interactiveStories!;
+      const alreadyDone = prevStory.completedScenes.includes(sceneId);
+      return {
+        ...prev,
+        stars: alreadyDone ? prev.stars : prev.stars + starsReward,
+        totalCorrectAnswers: prev.totalCorrectAnswers + 1,
+        interactiveStories: {
+          ...prevStory,
+          completedScenes: alreadyDone
+            ? prevStory.completedScenes
+            : [...prevStory.completedScenes, sceneId],
+        },
+      };
+    });
+
+    return isNewScene;
+  };
+
+  const handleCompleteStoryFinal = (bonusStars: number): boolean => {
+    const alreadyClaimed = Boolean(progress.interactiveStories?.completionBonusClaimed);
+
+    setProgress((prev) => {
+      const prevStory = prev.interactiveStories ?? DEFAULT_PROGRESS.interactiveStories!;
+      const claimedBefore = Boolean(prevStory.completionBonusClaimed);
+      return {
+        ...prev,
+        stars: claimedBefore ? prev.stars : prev.stars + bonusStars,
+        interactiveStories: {
+          ...prevStory,
+          emotionsCityCompleted: true,
+          badgeUnlocked: true,
+          completionBonusClaimed: true,
+          completedAt: prevStory.completedAt ?? new Date().toISOString(),
+        },
+      };
+    });
+
+    return !alreadyClaimed;
+  };
+
+  const handleCompleteShapesScene = (sceneId: string, starsReward: number): boolean => {
+    const existingScenes = progress.interactiveStories?.shapesIslandScenes ?? [];
+    const isNewScene = !existingScenes.includes(sceneId);
+
+    setProgress((prev) => {
+      const prevStory = prev.interactiveStories ?? DEFAULT_PROGRESS.interactiveStories!;
+      const prevScenes = prevStory.shapesIslandScenes ?? [];
+      const alreadyDone = prevScenes.includes(sceneId);
+      return {
+        ...prev,
+        stars: alreadyDone ? prev.stars : prev.stars + starsReward,
+        totalCorrectAnswers: prev.totalCorrectAnswers + 1,
+        interactiveStories: {
+          ...prevStory,
+          shapesIslandScenes: alreadyDone ? prevScenes : [...prevScenes, sceneId],
+        },
+      };
+    });
+
+    return isNewScene;
+  };
+
+  const handleCompleteShapesFinal = (bonusStars: number): boolean => {
+    const alreadyClaimed = Boolean(progress.interactiveStories?.shapesIslandBonusClaimed);
+
+    setProgress((prev) => {
+      const prevStory = prev.interactiveStories ?? DEFAULT_PROGRESS.interactiveStories!;
+      const claimedBefore = Boolean(prevStory.shapesIslandBonusClaimed);
+      return {
+        ...prev,
+        stars: claimedBefore ? prev.stars : prev.stars + bonusStars,
+        interactiveStories: {
+          ...prevStory,
+          shapesIslandCompleted: true,
+          shapesIslandBadgeUnlocked: true,
+          shapesIslandBonusClaimed: true,
+          shapesIslandCompletedAt:
+            prevStory.shapesIslandCompletedAt ?? new Date().toISOString(),
+        },
+      };
+    });
+
+    return !alreadyClaimed;
+  };
+
   const handleToggleSound = () => {
     setProgress((prev) => ({
       ...prev,
@@ -514,6 +648,8 @@ export default function App() {
         return { title: 'متابعة الطفل', backTarget: 'home' };
       case 'achievements':
         return { title: 'المستويات والإنجازات', backTarget: 'home' };
+      case 'interactive-stories':
+        return { title: 'القصص التفاعلية', backTarget: 'home' };
       case 'lessons':
         return { title: 'الدروس' };
       case 'rewards':
@@ -550,7 +686,12 @@ export default function App() {
       )}
 
       {currentScreen === 'home' && (
-        <HomeScreen user={user} progress={progress} onNavigate={navigateTo} />
+        <HomeScreen
+          user={user}
+          progress={progress}
+          onNavigate={navigateTo}
+          onOpenStory={handleOpenStory}
+        />
       )}
 
       {currentScreen === 'lessons' && (
@@ -656,6 +797,18 @@ export default function App() {
         <AchievementsScreen
           progress={progress}
           onClaimDailyReward={handleClaimDailyReward}
+          onNavigate={navigateTo}
+        />
+      )}
+
+      {currentScreen === 'interactive-stories' && (
+        <InteractiveStoryScreen
+          initialStoryId={activeStoryId}
+          progress={progress}
+          onCompleteStoryScene={handleCompleteStoryScene}
+          onCompleteStoryFinal={handleCompleteStoryFinal}
+          onCompleteShapesScene={handleCompleteShapesScene}
+          onCompleteShapesFinal={handleCompleteShapesFinal}
           onNavigate={navigateTo}
         />
       )}

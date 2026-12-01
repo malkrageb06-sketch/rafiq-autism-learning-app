@@ -140,6 +140,9 @@ export function computeUserXpAndLevel(progress: ProgressState) {
     (t) => t?.advancedCompleted
   ).length;
 
+  const storyDone = Boolean(progress.interactiveStories?.emotionsCityCompleted);
+  const shapesStoryDone = Boolean(progress.interactiveStories?.shapesIslandCompleted);
+
   const xp =
     progress.stars * 2 +
     lessonsDone * 15 +
@@ -147,7 +150,9 @@ export function computeUserXpAndLevel(progress: ProgressState) {
     intermediateDone * 30 +
     advancedDone * 45 +
     routineDone * 10 +
-    progress.aiQuestionsAsked * 5;
+    progress.aiQuestionsAsked * 5 +
+    (storyDone ? 30 : 0) +
+    (shapesStoryDone ? 30 : 0);
 
   let currentStage = LEVEL_STAGES[0];
   for (const stage of LEVEL_STAGES) {
@@ -179,8 +184,37 @@ export function computeExtendedBadges(progress: ProgressState): ExtendedBadgeIte
   const advancedCount = Object.values(progress.moduleTiers ?? {}).filter(
     (t) => t?.advancedCompleted
   ).length;
+  const storyBadgeUnlocked = Boolean(
+    progress.interactiveStories?.badgeUnlocked || progress.interactiveStories?.emotionsCityCompleted
+  );
+  const shapesStoryBadgeUnlocked = Boolean(
+    progress.interactiveStories?.shapesIslandBadgeUnlocked ||
+      progress.interactiveStories?.shapesIslandCompleted
+  );
 
   return [
+    {
+      id: 'shapes-island-story',
+      title: 'مستكشف جزيرة الأشكال',
+      description: 'أتممت مغامرة رفيق في جزيرة الأشكال السحرية',
+      requirementText: shapesStoryBadgeUnlocked
+        ? 'وسام مغامرة الأشكال المكتسب'
+        : 'أكمل مغامرة جزيرة الأشكال للفتح',
+      unlocked: shapesStoryBadgeUnlocked,
+      accentColor: '#8B5CF6',
+      iconType: 'shapes',
+    },
+    {
+      id: 'emotions-friend-story',
+      title: 'وسام صديق المشاعر',
+      description: 'أتممت قصة رحلة رفيق إلى مدينة المشاعر',
+      requirementText: storyBadgeUnlocked
+        ? 'وسام القصة التفاعلية المكتسب'
+        : 'أكمل قصة مدينة المشاعر للفتح',
+      unlocked: storyBadgeUnlocked,
+      accentColor: '#EC4899',
+      iconType: 'emotions',
+    },
     {
       id: 'colors-hero',
       title: 'بطل الألوان',

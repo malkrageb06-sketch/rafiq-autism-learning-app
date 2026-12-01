@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   Award,
+  BookOpen,
   Bot,
   CalendarCheck2,
   CheckCircle2,
@@ -15,11 +16,14 @@ import {
 import { ProgressState, ScreenId, UserAccount } from '../types/rafiq';
 import { computeOverallProgress, toArabicDigits } from '../data/learningData';
 import { DAILY_ROUTINE_TASKS, computeUserXpAndLevel } from '../data/rafiqExtensionsData';
+import { InteractiveStoryId } from './InteractiveStoryScreen';
+import shapesGatePreview from '../assets/images/shapes_island_gate_1796099682288.jpg';
 
 interface HomeScreenProps {
   user: UserAccount;
   progress: ProgressState;
   onNavigate: (screen: ScreenId) => void;
+  onOpenStory: (storyId: InteractiveStoryId) => void;
 }
 
 interface HomeCardConfig {
@@ -35,7 +39,12 @@ interface HomeCardConfig {
   completed?: boolean;
 }
 
-export const HomeScreen: React.FC<HomeScreenProps> = ({ user, progress, onNavigate }) => {
+export const HomeScreen: React.FC<HomeScreenProps> = ({
+  user,
+  progress,
+  onNavigate,
+  onOpenStory,
+}) => {
   const overallProgress = computeOverallProgress(progress);
   const routineCompletedCount = DAILY_ROUTINE_TASKS.filter((t) => progress.routineTasks[t.id]).length;
   const { currentStage } = computeUserXpAndLevel(progress);
@@ -251,6 +260,103 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ user, progress, onNaviga
         </h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {companionCards.map((card, index) => renderCard(card, index))}
+        </div>
+      </section>
+
+      {/* Interactive Stories Section */}
+      <section aria-label="القصص التفاعلية" className="space-y-3">
+        <h3 className="text-lg md:text-xl font-extrabold text-[#1E293B] px-1">
+          📖 القصص التفاعلية
+        </h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {/* Story 1: Shapes Island Adventure */}
+          <button
+            type="button"
+            onClick={() => onOpenStory('shapes-island')}
+            style={{ backgroundColor: '#FFFBEB', borderColor: '#FDE68A' }}
+            className="group relative text-right rounded-3xl border-[1.5px] p-5 flex flex-col justify-between gap-4 shadow-[0_8px_24px_rgba(30,41,59,0.05)] transition-transform duration-200 hover:-translate-y-0.5 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4A90E2]"
+          >
+            <div className="flex items-start justify-between gap-3 w-full">
+              <div className="flex items-center gap-3.5 min-w-0">
+                <img
+                  src={shapesGatePreview}
+                  alt="مغامرة رفيق في جزيرة الأشكال"
+                  className="w-16 h-16 rounded-2xl object-cover border border-[#FDE68A] shrink-0 shadow-sm"
+                />
+                <div className="space-y-1 min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h4 className="text-lg md:text-xl font-extrabold text-[#1E293B]">
+                      مغامرة رفيق في جزيرة الأشكال
+                    </h4>
+                    {progress.interactiveStories?.shapesIslandCompleted && (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#DCFCE7] text-xs font-bold text-[#166534]">
+                        <CheckCircle2 className="w-4 h-4 text-[#4CAF50]" />
+                        <span>مكتمل</span>
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-sm font-medium text-[#475569]">
+                    تعرّف على الدائرة والمربع والمثلث والمستطيل لفتح البوابة السحرية (+٢٠ نجمة)
+                  </p>
+                </div>
+              </div>
+              <span className="text-2xl shrink-0" aria-hidden="true">
+                🔺
+              </span>
+            </div>
+
+            <div className="flex items-center justify-between pt-1">
+              <span className="text-xs font-bold text-[#92400E]">⭕ ⬜ 🔺 ▭ · ٥ مشاهد</span>
+              <span className="px-4 py-1.5 rounded-full bg-[#4A90E2] text-white text-sm font-extrabold">
+                ابدأ المغامرة
+              </span>
+            </div>
+          </button>
+
+          {/* Story 2: Emotions City Journey */}
+          <button
+            type="button"
+            onClick={() => onOpenStory('emotions-city')}
+            style={{ backgroundColor: '#F0F9FF', borderColor: '#BAE6FD' }}
+            className="group relative text-right rounded-3xl border-[1.5px] p-5 flex flex-col justify-between gap-4 shadow-[0_8px_24px_rgba(30,41,59,0.05)] transition-transform duration-200 hover:-translate-y-0.5 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4A90E2]"
+          >
+            <div className="flex items-start justify-between gap-3 w-full">
+              <div className="flex items-center gap-3.5 min-w-0">
+                <div
+                  className="w-16 h-16 rounded-2xl flex items-center justify-center shadow-sm shrink-0"
+                  style={{ backgroundColor: '#FFFFFF', color: '#0284C7' }}
+                >
+                  <BookOpen className="w-8 h-8" />
+                </div>
+                <div className="space-y-1 min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h4 className="text-lg md:text-xl font-extrabold text-[#1E293B]">
+                      رحلة رفيق إلى مدينة المشاعر
+                    </h4>
+                    {progress.interactiveStories?.emotionsCityCompleted && (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#DCFCE7] text-xs font-bold text-[#166534]">
+                        <CheckCircle2 className="w-4 h-4 text-[#4CAF50]" />
+                        <span>مكتمل</span>
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-sm font-medium text-[#475569]">
+                    مقدمة فيديو وأسئلة تفاعلية عن السعادة والحزن والقلق والتعب (+٢٠ نجمة)
+                  </p>
+                </div>
+              </div>
+              <span className="text-2xl shrink-0" aria-hidden="true">
+                📖
+              </span>
+            </div>
+
+            <div className="flex items-center justify-between pt-1">
+              <span className="text-xs font-bold text-[#1E40AF]">😊 😢 😟 😴 · ٥ مشاهد</span>
+              <span className="px-4 py-1.5 rounded-full bg-[#4A90E2] text-white text-sm font-extrabold">
+                ابدأ القصة
+              </span>
+            </div>
+          </button>
         </div>
       </section>
 

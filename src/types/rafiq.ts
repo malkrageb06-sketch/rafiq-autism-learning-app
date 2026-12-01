@@ -16,7 +16,8 @@ export type ScreenId =
   | 'ask-rafiq'
   | 'daily-routine'
   | 'parent-dashboard'
-  | 'achievements';
+  | 'achievements'
+  | 'interactive-stories';
 
 export type ModuleKey = 'colors' | 'shapes' | 'numbers' | 'emotions';
 
@@ -96,6 +97,19 @@ export interface AuthSession {
   loggedInAt: string | null;
 }
 
+export interface StoryProgressState {
+  emotionsCityCompleted: boolean;
+  completedScenes: string[];
+  badgeUnlocked: boolean;
+  completionBonusClaimed: boolean;
+  completedAt: string | null;
+  shapesIslandCompleted?: boolean;
+  shapesIslandScenes?: string[];
+  shapesIslandBadgeUnlocked?: boolean;
+  shapesIslandBonusClaimed?: boolean;
+  shapesIslandCompletedAt?: string | null;
+}
+
 export interface ProgressState {
   stars: number;
   soundEnabled: boolean;
@@ -108,6 +122,7 @@ export interface ProgressState {
   routineTasks: Record<string, boolean>;
   aiQuestionsAsked: number;
   dailyRewardClaimedDate: string | null;
+  interactiveStories?: StoryProgressState;
 }
 
 export interface ColorItem {

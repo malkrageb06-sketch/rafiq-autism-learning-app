@@ -226,7 +226,7 @@ export const AchievementsScreen: React.FC<AchievementsScreenProps> = ({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {badges.map((badge) => {
-            const isFullWidth = badge.id === 'star-of-week';
+            const isFullWidth = false;
             return (
               <div
                 key={badge.id}
