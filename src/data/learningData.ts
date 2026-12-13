@@ -384,32 +384,48 @@ export const EMOTIONS_QUIZ: QuizQuestion[] = [
 export function computeBadges(progress: ProgressState): BadgeItem[] {
   const lessonsCount = Object.values(progress.completedLessons).filter(Boolean).length;
   const quizzesCount = Object.values(progress.completedQuizzes).filter(Boolean).length;
+  const colorKingdomDone = Boolean(progress.interactiveStories?.colorKingdomCompleted);
+  const numberTreasureDone = Boolean(progress.interactiveStories?.numberTreasureCompleted);
 
   return [
     {
       id: 'little-learner',
       title: 'متعلم صغير',
       description: 'أكمل أول درس تعليمي أو اختبار بنجاح',
-      requirementText: lessonsCount >= 1 || quizzesCount >= 1 ? 'مكتمل' : 'أكمل درساً واحداً للفتح',
-      unlocked: lessonsCount >= 1 || quizzesCount >= 1 || progress.stars >= 10,
+      requirementText:
+        lessonsCount >= 1 || quizzesCount >= 1 || colorKingdomDone || numberTreasureDone
+          ? 'مكتمل'
+          : 'أكمل درساً واحداً للفتح',
+      unlocked:
+        lessonsCount >= 1 ||
+        quizzesCount >= 1 ||
+        colorKingdomDone ||
+        numberTreasureDone ||
+        progress.stars >= 10,
       accentColor: '#4A90E2',
       iconType: 'learner',
     },
     {
       id: 'colors-hero',
       title: 'بطل الألوان',
-      description: 'أكمل اختبار تعلم الألوان بنجاح',
-      requirementText: progress.completedQuizzes.colors ? 'مكتمل' : 'أكمل اختبار الألوان للفتح',
-      unlocked: progress.completedQuizzes.colors,
+      description: 'أكمل اختبار تعلم الألوان أو قصة مملكة الألوان',
+      requirementText:
+        progress.completedQuizzes.colors || colorKingdomDone
+          ? 'مكتمل'
+          : 'أكمل اختبار أو قصة الألوان للفتح',
+      unlocked: progress.completedQuizzes.colors || colorKingdomDone,
       accentColor: '#4CAF50',
       iconType: 'colors',
     },
     {
       id: 'numbers-hero',
       title: 'بطل الأرقام',
-      description: 'أكمل اختبار تعلم الأرقام بنجاح',
-      requirementText: progress.completedQuizzes.numbers ? 'مكتمل' : 'أكمل اختبار الأرقام للفتح',
-      unlocked: progress.completedQuizzes.numbers,
+      description: 'أكمل اختبار تعلم الأرقام أو قصة كنز الأرقام',
+      requirementText:
+        progress.completedQuizzes.numbers || numberTreasureDone
+          ? 'مكتمل'
+          : 'أكمل اختبار أو قصة الأرقام للفتح',
+      unlocked: progress.completedQuizzes.numbers || numberTreasureDone,
       accentColor: '#EA580C',
       iconType: 'numbers',
     },

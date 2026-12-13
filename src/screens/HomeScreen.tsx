@@ -16,14 +16,12 @@ import {
 import { ProgressState, ScreenId, UserAccount } from '../types/rafiq';
 import { computeOverallProgress, toArabicDigits } from '../data/learningData';
 import { DAILY_ROUTINE_TASKS, computeUserXpAndLevel } from '../data/rafiqExtensionsData';
-import { InteractiveStoryId } from './InteractiveStoryScreen';
-import shapesGatePreview from '../assets/images/shapes_island_gate_1796099682288.jpg';
+import { RafiqMascotPose } from '../components/RafiqMascotPose';
 
 interface HomeScreenProps {
   user: UserAccount;
   progress: ProgressState;
   onNavigate: (screen: ScreenId) => void;
-  onOpenStory: (storyId: InteractiveStoryId) => void;
 }
 
 interface HomeCardConfig {
@@ -43,7 +41,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   user,
   progress,
   onNavigate,
-  onOpenStory,
 }) => {
   const overallProgress = computeOverallProgress(progress);
   const routineCompletedCount = DAILY_ROUTINE_TASKS.filter((t) => progress.routineTasks[t.id]).length;
@@ -268,96 +265,224 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         <h3 className="text-lg md:text-xl font-extrabold text-[#1E293B] px-1">
           📖 القصص التفاعلية
         </h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {/* Story 1: Shapes Island Adventure */}
-          <button
-            type="button"
-            onClick={() => onOpenStory('shapes-island')}
-            style={{ backgroundColor: '#FFFBEB', borderColor: '#FDE68A' }}
-            className="group relative text-right rounded-3xl border-[1.5px] p-5 flex flex-col justify-between gap-4 shadow-[0_8px_24px_rgba(30,41,59,0.05)] transition-transform duration-200 hover:-translate-y-0.5 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4A90E2]"
-          >
-            <div className="flex items-start justify-between gap-3 w-full">
-              <div className="flex items-center gap-3.5 min-w-0">
-                <img
-                  src={shapesGatePreview}
-                  alt="مغامرة رفيق في جزيرة الأشكال"
-                  className="w-16 h-16 rounded-2xl object-cover border border-[#FDE68A] shrink-0 shadow-sm"
-                />
-                <div className="space-y-1 min-w-0">
+        {(() => {
+          const completedCount =
+            Number(Boolean(progress.interactiveStories?.colorKingdomCompleted)) +
+            Number(Boolean(progress.interactiveStories?.numberTreasureCompleted));
+
+          return (
+            <button
+              type="button"
+              onClick={() => onNavigate('interactive-stories')}
+              style={{ backgroundColor: '#EFF6FF', borderColor: '#93C5FD' }}
+              className="w-full group relative text-right rounded-3xl border-[1.5px] p-5 md:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-[0_8px_24px_rgba(30,41,59,0.05)] transition-transform duration-200 hover:-translate-y-0.5 active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4A90E2]"
+            >
+              <div className="flex items-center gap-4 min-w-0">
+                <div className="w-16 h-16 rounded-2xl bg-white border border-[#BFDBFE] flex items-center justify-center shrink-0 shadow-sm overflow-hidden">
+                  <RafiqMascotPose pose="welcome" size={58} />
+                </div>
+
+                <div className="space-y-1.5 min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h4 className="text-lg md:text-xl font-extrabold text-[#1E293B]">
-                      مغامرة رفيق في جزيرة الأشكال
+                    <h4 className="text-xl md:text-2xl font-extrabold text-[#1E293B]">
+                      📖 القصص التفاعلية
                     </h4>
-                    {progress.interactiveStories?.shapesIslandCompleted && (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#DCFCE7] text-xs font-bold text-[#166534]">
-                        <CheckCircle2 className="w-4 h-4 text-[#4CAF50]" />
-                        <span>مكتمل</span>
-                      </span>
-                    )}
+                    <span className="inline-flex items-center gap-1 px-3 py-0.5 rounded-full bg-white border border-[#BFDBFE] text-xs font-extrabold text-[#1D70B8] tabular-nums">
+                      <BookOpen className="w-3.5 h-3.5" />
+                      <span>{toArabicDigits(completedCount)} / ٢ قصص مكتملة</span>
+                    </span>
                   </div>
-                  <p className="text-sm font-medium text-[#475569]">
-                    تعرّف على الدائرة والمربع والمثلث والمستطيل لفتح البوابة السحرية (+٢٠ نجمة)
+                  <p className="text-sm md:text-base font-medium text-[#475569]">
+                    مكتبة القصص التعليمية مع رفيق: رفيق ومملكة الألوان · رفيق وكنز الأرقام
                   </p>
                 </div>
               </div>
-              <span className="text-2xl shrink-0" aria-hidden="true">
-                🔺
-              </span>
-            </div>
 
-            <div className="flex items-center justify-between pt-1">
-              <span className="text-xs font-bold text-[#92400E]">⭕ ⬜ 🔺 ▭ · ٥ مشاهد</span>
-              <span className="px-4 py-1.5 rounded-full bg-[#4A90E2] text-white text-sm font-extrabold">
-                ابدأ المغامرة
-              </span>
-            </div>
-          </button>
+              <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
+                <span className="px-5 py-2.5 rounded-full bg-[#4A90E2] text-white text-sm md:text-base font-extrabold shadow-sm">
+                  افتح مكتبة القصص
+                </span>
+              </div>
+            </button>
+          );
+        })()}
+      </section>
 
-          {/* Story 2: Emotions City Journey */}
-          <button
-            type="button"
-            onClick={() => onOpenStory('emotions-city')}
-            style={{ backgroundColor: '#F0F9FF', borderColor: '#BAE6FD' }}
-            className="group relative text-right rounded-3xl border-[1.5px] p-5 flex flex-col justify-between gap-4 shadow-[0_8px_24px_rgba(30,41,59,0.05)] transition-transform duration-200 hover:-translate-y-0.5 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4A90E2]"
-          >
-            <div className="flex items-start justify-between gap-3 w-full">
-              <div className="flex items-center gap-3.5 min-w-0">
-                <div
-                  className="w-16 h-16 rounded-2xl flex items-center justify-center shadow-sm shrink-0"
-                  style={{ backgroundColor: '#FFFFFF', color: '#0284C7' }}
-                >
-                  <BookOpen className="w-8 h-8" />
+      {/* Daily Living Skills Section */}
+      <section aria-label="مهارات الحياة اليومية" className="space-y-3">
+        <h3 className="text-lg md:text-xl font-extrabold text-[#1E293B] px-1">
+          🌟 مهارات الحياة اليومية
+        </h3>
+        {(() => {
+          const completedSkills = progress.lifeSkills?.completedSkills ?? {};
+          const doneCount =
+            Number(Boolean(completedSkills['school-bag'])) +
+            Number(Boolean(completedSkills.sandwich)) +
+            Number(Boolean(completedSkills.shoelaces));
+
+          return (
+            <button
+              type="button"
+              onClick={() => onNavigate('life-skills')}
+              style={{ backgroundColor: '#F0FDF4', borderColor: '#86EFAC' }}
+              className="w-full group relative text-right rounded-3xl border-[1.5px] p-5 md:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-[0_8px_24px_rgba(30,41,59,0.05)] transition-transform duration-200 hover:-translate-y-0.5 active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4CAF50]"
+            >
+              <div className="flex items-center gap-4 min-w-0">
+                <div className="w-16 h-16 rounded-2xl bg-white border border-[#BBF7D0] flex items-center justify-center text-3xl shrink-0 shadow-sm">
+                  🌟
                 </div>
-                <div className="space-y-1 min-w-0">
+
+                <div className="space-y-1.5 min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h4 className="text-lg md:text-xl font-extrabold text-[#1E293B]">
-                      رحلة رفيق إلى مدينة المشاعر
+                    <h4 className="text-xl md:text-2xl font-extrabold text-[#1E293B]">
+                      🌟 مهارات الحياة اليومية
                     </h4>
-                    {progress.interactiveStories?.emotionsCityCompleted && (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#DCFCE7] text-xs font-bold text-[#166534]">
-                        <CheckCircle2 className="w-4 h-4 text-[#4CAF50]" />
-                        <span>مكتمل</span>
-                      </span>
-                    )}
+                    <span className="text-xs md:text-sm font-extrabold text-[#166534] tabular-nums">
+                      · {toArabicDigits(doneCount)} / ٣ مهارات مكتملة
+                    </span>
                   </div>
-                  <p className="text-sm font-medium text-[#475569]">
-                    مقدمة فيديو وأسئلة تفاعلية عن السعادة والحزن والقلق والتعب (+٢٠ نجمة)
+                  <p className="text-sm md:text-base font-medium text-[#475569]">
+                    تجهيز الحقيبة المدرسية · تحضير سندوتش · ربط الحذاء (+١٠ نجوم لكل مهارة)
                   </p>
                 </div>
               </div>
-              <span className="text-2xl shrink-0" aria-hidden="true">
-                📖
-              </span>
-            </div>
 
-            <div className="flex items-center justify-between pt-1">
-              <span className="text-xs font-bold text-[#1E40AF]">😊 😢 😟 😴 · ٥ مشاهد</span>
-              <span className="px-4 py-1.5 rounded-full bg-[#4A90E2] text-white text-sm font-extrabold">
-                ابدأ القصة
-              </span>
+              <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
+                <span className="px-5 py-2.5 rounded-full bg-[#4CAF50] text-white text-sm md:text-base font-extrabold shadow-sm">
+                  تعلّم المهارات
+                </span>
+              </div>
+            </button>
+          );
+        })()}
+      </section>
+
+      {/* Alphabet Learning Section */}
+      <section aria-label="تعلم الحروف العربية والإنجليزية" className="space-y-3">
+        <h3 className="text-lg md:text-xl font-extrabold text-[#1E293B] px-1">
+          🔤 تعلم الحروف
+        </h3>
+        {(() => {
+          const arDone = progress.alphabet?.arabicCompletedLetters?.length ?? 0;
+          const enDone = progress.alphabet?.englishCompletedLetters?.length ?? 0;
+
+          return (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <button
+                type="button"
+                onClick={() => onNavigate('arabic-alphabet')}
+                style={{ backgroundColor: '#EFF6FF', borderColor: '#BFDBFE' }}
+                className="group relative text-right rounded-3xl border-[1.5px] p-5 flex flex-col justify-between gap-4 shadow-[0_8px_24px_rgba(30,41,59,0.05)] transition-transform duration-200 hover:-translate-y-0.5 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4A90E2]"
+              >
+                <div className="flex items-start justify-between gap-3 w-full">
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <div className="w-14 h-14 rounded-2xl bg-white border border-[#BFDBFE] flex items-center justify-center text-3xl shrink-0 shadow-sm">
+                      🔤
+                    </div>
+                    <div className="space-y-1 min-w-0">
+                      <h4 className="text-xl font-extrabold text-[#1E293B]">
+                        🔤 تعلم الحروف العربية
+                      </h4>
+                      <p className="text-sm font-medium text-[#475569]">
+                        ٢٨ حرفاً · ٥ مستويات · تتبع بالإصبع وصوت واضح
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between pt-1">
+                  <span className="text-xs font-extrabold text-[#1D70B8] tabular-nums">
+                    تعلمت {toArabicDigits(arDone)} من ٢٨ حرفاً
+                  </span>
+                  <span className="px-4 py-1.5 rounded-full bg-[#4A90E2] text-white text-sm font-extrabold">
+                    ابدأ الحروف
+                  </span>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onNavigate('english-alphabet')}
+                style={{ backgroundColor: '#FFFBEB', borderColor: '#FDE68A' }}
+                className="group relative text-right rounded-3xl border-[1.5px] p-5 flex flex-col justify-between gap-4 shadow-[0_8px_24px_rgba(30,41,59,0.05)] transition-transform duration-200 hover:-translate-y-0.5 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F59E0B]"
+              >
+                <div className="flex items-start justify-between gap-3 w-full">
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <div className="w-14 h-14 rounded-2xl bg-white border border-[#FDE68A] flex items-center justify-center text-3xl shrink-0 shadow-sm">
+                      🔠
+                    </div>
+                    <div className="space-y-1 min-w-0">
+                      <h4 className="text-xl font-extrabold text-[#1E293B]">
+                        🔠 تعلم الحروف الإنجليزية
+                      </h4>
+                      <p className="text-sm font-medium text-[#475569]">
+                        ٢٦ حرفاً (A-Z) · ٦ مستويات · نطق إنجليزي وتدريب
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between pt-1">
+                  <span className="text-xs font-extrabold text-[#B45309] tabular-nums">
+                    تعلمت {toArabicDigits(enDone)} من ٢٦ حرفاً
+                  </span>
+                  <span className="px-4 py-1.5 rounded-full bg-[#F59E0B] text-white text-sm font-extrabold">
+                    ابدأ الحروف
+                  </span>
+                </div>
+              </button>
             </div>
-          </button>
-        </div>
+          );
+        })()}
+      </section>
+
+      {/* Word Building & Scrambled Letters Section */}
+      <section aria-label="تكوين الكلمات والكلمات المبعثرة" className="space-y-3">
+        <h3 className="text-lg md:text-xl font-extrabold text-[#1E293B] px-1">
+          🧩 تكوين الكلمات
+        </h3>
+        {(() => {
+          const wbArabicCount =
+            (progress.wordBuilding?.completedArabicWordIds?.length ?? 0) +
+            (progress.wordBuilding?.completedScrambledWordIds?.length ?? 0) +
+            (progress.wordBuilding?.completedListenWordIds?.length ?? 0);
+          const wbEnglishCount = progress.wordBuilding?.completedEnglishWordIds?.length ?? 0;
+
+          return (
+            <button
+              type="button"
+              onClick={() => onNavigate('word-building')}
+              style={{ backgroundColor: '#F5F3FF', borderColor: '#DDD6FE' }}
+              className="w-full group relative text-right rounded-3xl border-[1.5px] p-5 md:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-[0_8px_24px_rgba(30,41,59,0.05)] transition-transform duration-200 hover:-translate-y-0.5 active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7C3AED]"
+            >
+              <div className="flex items-center gap-4 min-w-0">
+                <div className="w-16 h-16 rounded-2xl bg-white border border-[#DDD6FE] flex items-center justify-center text-3xl shrink-0 shadow-sm">
+                  🧩
+                </div>
+
+                <div className="space-y-1.5 min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h4 className="text-xl md:text-2xl font-extrabold text-[#1E293B]">
+                      🧩 تكوين الكلمات
+                    </h4>
+                    <span className="text-xs md:text-sm font-extrabold text-[#6D28D9] tabular-nums">
+                      · {toArabicDigits(wbArabicCount)} عربية · {toArabicDigits(wbEnglishCount)} إنجليزية
+                    </span>
+                  </div>
+                  <p className="text-sm md:text-base font-medium text-[#475569]">
+                    كوّن الكلمة · رتب الحروف · اسمع وكوّن · كلمات إنجليزية (+٥ نجوم لكل كلمة)
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
+                <span className="px-5 py-2.5 rounded-full bg-[#7C3AED] text-white text-sm md:text-base font-extrabold shadow-sm">
+                  ابدأ التكوين
+                </span>
+              </div>
+            </button>
+          );
+        })()}
       </section>
 
       {/* Existing Colorful Learning Cards Grid */}

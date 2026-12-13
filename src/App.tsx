@@ -1,6 +1,16 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { AppShell } from './components/AppShell';
-import { ModuleKey, ModuleTierProgress, ProgressState, QuizTier, ScreenId, UserAccount } from './types/rafiq';
+import {
+  ModuleKey,
+  ModuleTierProgress,
+  ProgressState,
+  QuizTier,
+  ScreenId,
+  UserAccount,
+  LifeSkillId,
+  WordBuildingDifficulty,
+  WordBuildingGameMode,
+} from './types/rafiq';
 import { SplashScreen } from './screens/SplashScreen';
 import { LoginScreen } from './screens/LoginScreen';
 import { HomeScreen } from './screens/HomeScreen';
@@ -16,7 +26,13 @@ import { AskRafiqScreen } from './screens/AskRafiqScreen';
 import { DailyRoutineScreen } from './screens/DailyRoutineScreen';
 import { ParentDashboardScreen } from './screens/ParentDashboardScreen';
 import { AchievementsScreen } from './screens/AchievementsScreen';
-import { InteractiveStoryId, InteractiveStoryScreen } from './screens/InteractiveStoryScreen';
+import { InteractiveStoryScreen } from './screens/InteractiveStoryScreen';
+import { LifeSkillsScreen } from './screens/LifeSkillsScreen';
+import { ArabicAlphabetScreen } from './screens/ArabicAlphabetScreen';
+import { EnglishAlphabetScreen } from './screens/EnglishAlphabetScreen';
+import { WordBuildingScreen } from './screens/WordBuildingScreen';
+import { LibraryStoryId } from './data/interactiveStoryData';
+import { SCRAMBLED_WORDS_BY_LEVEL } from './data/wordBuildingData';
 import { playGentleTap } from './utils/audio';
 import { useConnectivityAndSync } from './hooks/useOnlineStatus';
 import {
@@ -86,6 +102,37 @@ const DEFAULT_PROGRESS: ProgressState = {
     shapesIslandBadgeUnlocked: false,
     shapesIslandBonusClaimed: false,
     shapesIslandCompletedAt: null,
+    colorKingdomCompleted: false,
+    colorKingdomCompletedChallenges: [],
+    colorKingdomCompletedAt: null,
+    numberTreasureCompleted: false,
+    numberTreasureCompletedChallenges: [],
+    numberTreasureCompletedAt: null,
+  },
+  lifeSkills: {
+    completedSkills: {
+      'school-bag': false,
+      sandwich: false,
+      shoelaces: false,
+    },
+    completedAt: {},
+  },
+  alphabet: {
+    arabicCompletedLetters: [],
+    arabicCompletedLevels: [],
+    arabicSolvedQuestionIds: [],
+    englishCompletedLetters: [],
+    englishCompletedLevels: [],
+    englishSolvedQuestionIds: [],
+  },
+  wordBuilding: {
+    completedArabicWordIds: [],
+    completedScrambledWordIds: [],
+    completedListenWordIds: [],
+    completedEnglishWordIds: [],
+    unlockedScrambledLevels: ['easy'],
+    completedScrambledLevels: [],
+    correctAnswersCount: 0,
   },
 };
 
@@ -222,6 +269,91 @@ function loadPersistedData(): PersistedData {
           ),
           shapesIslandCompletedAt:
             parsed.progress?.interactiveStories?.shapesIslandCompletedAt ?? null,
+          colorKingdomCompleted: Boolean(
+            parsed.progress?.interactiveStories?.colorKingdomCompleted
+          ),
+          colorKingdomCompletedChallenges: Array.isArray(
+            parsed.progress?.interactiveStories?.colorKingdomCompletedChallenges
+          )
+            ? parsed.progress.interactiveStories.colorKingdomCompletedChallenges
+            : [],
+          colorKingdomCompletedAt:
+            parsed.progress?.interactiveStories?.colorKingdomCompletedAt ?? null,
+          numberTreasureCompleted: Boolean(
+            parsed.progress?.interactiveStories?.numberTreasureCompleted
+          ),
+          numberTreasureCompletedChallenges: Array.isArray(
+            parsed.progress?.interactiveStories?.numberTreasureCompletedChallenges
+          )
+            ? parsed.progress.interactiveStories.numberTreasureCompletedChallenges
+            : [],
+          numberTreasureCompletedAt:
+            parsed.progress?.interactiveStories?.numberTreasureCompletedAt ?? null,
+        },
+        lifeSkills: {
+          completedSkills: {
+            'school-bag': Boolean(parsed.progress?.lifeSkills?.completedSkills?.['school-bag']),
+            sandwich: Boolean(parsed.progress?.lifeSkills?.completedSkills?.sandwich),
+            shoelaces: Boolean(parsed.progress?.lifeSkills?.completedSkills?.shoelaces),
+          },
+          completedAt: parsed.progress?.lifeSkills?.completedAt ?? {},
+        },
+        alphabet: {
+          arabicCompletedLetters: Array.isArray(parsed.progress?.alphabet?.arabicCompletedLetters)
+            ? parsed.progress.alphabet.arabicCompletedLetters
+            : [],
+          arabicCompletedLevels: Array.isArray(parsed.progress?.alphabet?.arabicCompletedLevels)
+            ? parsed.progress.alphabet.arabicCompletedLevels
+            : [],
+          arabicSolvedQuestionIds: Array.isArray(parsed.progress?.alphabet?.arabicSolvedQuestionIds)
+            ? parsed.progress.alphabet.arabicSolvedQuestionIds
+            : [],
+          englishCompletedLetters: Array.isArray(parsed.progress?.alphabet?.englishCompletedLetters)
+            ? parsed.progress.alphabet.englishCompletedLetters
+            : [],
+          englishCompletedLevels: Array.isArray(parsed.progress?.alphabet?.englishCompletedLevels)
+            ? parsed.progress.alphabet.englishCompletedLevels
+            : [],
+          englishSolvedQuestionIds: Array.isArray(parsed.progress?.alphabet?.englishSolvedQuestionIds)
+            ? parsed.progress.alphabet.englishSolvedQuestionIds
+            : [],
+        },
+        wordBuilding: {
+          completedArabicWordIds: Array.isArray(parsed.progress?.wordBuilding?.completedArabicWordIds)
+            ? parsed.progress.wordBuilding.completedArabicWordIds
+            : [],
+          completedScrambledWordIds: Array.isArray(
+            parsed.progress?.wordBuilding?.completedScrambledWordIds
+          )
+            ? parsed.progress.wordBuilding.completedScrambledWordIds
+            : [],
+          completedListenWordIds: Array.isArray(parsed.progress?.wordBuilding?.completedListenWordIds)
+            ? parsed.progress.wordBuilding.completedListenWordIds
+            : [],
+          completedEnglishWordIds: Array.isArray(
+            parsed.progress?.wordBuilding?.completedEnglishWordIds
+          )
+            ? parsed.progress.wordBuilding.completedEnglishWordIds
+            : [],
+          unlockedScrambledLevels: Array.isArray(
+            parsed.progress?.wordBuilding?.unlockedScrambledLevels
+          )
+            ? Array.from(
+                new Set<WordBuildingDifficulty>([
+                  'easy',
+                  ...parsed.progress.wordBuilding.unlockedScrambledLevels,
+                ])
+              )
+            : ['easy'],
+          completedScrambledLevels: Array.isArray(
+            parsed.progress?.wordBuilding?.completedScrambledLevels
+          )
+            ? parsed.progress.wordBuilding.completedScrambledLevels
+            : [],
+          correctAnswersCount:
+            typeof parsed.progress?.wordBuilding?.correctAnswersCount === 'number'
+              ? parsed.progress.wordBuilding.correctAnswersCount
+              : 0,
         },
       },
     };
@@ -242,7 +374,6 @@ export default function App() {
   const [currentScreen, setCurrentScreen] = useState<ScreenId>(() =>
     initialData.isAuthenticated ? 'home' : 'splash'
   );
-  const [activeStoryId, setActiveStoryId] = useState<InteractiveStoryId>('shapes-island');
   const [user, setUser] = useState<UserAccount>(initialData.user);
   const [progress, setProgress] = useState<ProgressState>(initialData.progress);
 
@@ -339,11 +470,6 @@ export default function App() {
 
     setCurrentScreen(screen);
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const handleOpenStory = (storyId: InteractiveStoryId) => {
-    setActiveStoryId(storyId);
-    navigateTo('interactive-stories');
   };
 
   const markLessonExplored = (moduleKey: ModuleKey) => {
@@ -487,94 +613,273 @@ export default function App() {
     });
   };
 
-  const handleCompleteStoryScene = (sceneId: string, starsReward: number): boolean => {
-    const existingScenes = progress.interactiveStories?.completedScenes ?? [];
-    const isNewScene = !existingScenes.includes(sceneId);
+  const handleCompleteLibraryChallenge = (
+    storyId: LibraryStoryId,
+    challengeId: string,
+    starsReward: number
+  ): boolean => {
+    const currentList =
+      storyId === 'color-kingdom'
+        ? progress.interactiveStories?.colorKingdomCompletedChallenges ?? []
+        : progress.interactiveStories?.numberTreasureCompletedChallenges ?? [];
+    const isNewChallenge = !currentList.includes(challengeId);
 
     setProgress((prev) => {
       const prevStory = prev.interactiveStories ?? DEFAULT_PROGRESS.interactiveStories!;
-      const alreadyDone = prevStory.completedScenes.includes(sceneId);
+      if (storyId === 'color-kingdom') {
+        const prevList = prevStory.colorKingdomCompletedChallenges ?? [];
+        const alreadyDone = prevList.includes(challengeId);
+        return {
+          ...prev,
+          stars: alreadyDone ? prev.stars : prev.stars + starsReward,
+          totalCorrectAnswers: prev.totalCorrectAnswers + 1,
+          interactiveStories: {
+            ...prevStory,
+            colorKingdomCompletedChallenges: alreadyDone
+              ? prevList
+              : [...prevList, challengeId],
+          },
+        };
+      }
+
+      const prevList = prevStory.numberTreasureCompletedChallenges ?? [];
+      const alreadyDone = prevList.includes(challengeId);
       return {
         ...prev,
         stars: alreadyDone ? prev.stars : prev.stars + starsReward,
         totalCorrectAnswers: prev.totalCorrectAnswers + 1,
         interactiveStories: {
           ...prevStory,
-          completedScenes: alreadyDone
-            ? prevStory.completedScenes
-            : [...prevStory.completedScenes, sceneId],
+          numberTreasureCompletedChallenges: alreadyDone ? prevList : [...prevList, challengeId],
         },
       };
     });
 
-    return isNewScene;
+    return isNewChallenge;
   };
 
-  const handleCompleteStoryFinal = (bonusStars: number): boolean => {
-    const alreadyClaimed = Boolean(progress.interactiveStories?.completionBonusClaimed);
-
+  const handleCompleteLibraryStory = useCallback((storyId: LibraryStoryId) => {
     setProgress((prev) => {
       const prevStory = prev.interactiveStories ?? DEFAULT_PROGRESS.interactiveStories!;
-      const claimedBefore = Boolean(prevStory.completionBonusClaimed);
+      if (storyId === 'color-kingdom') {
+        if (prevStory.colorKingdomCompleted) return prev;
+        return {
+          ...prev,
+          interactiveStories: {
+            ...prevStory,
+            colorKingdomCompleted: true,
+            colorKingdomCompletedAt:
+              prevStory.colorKingdomCompletedAt ?? new Date().toISOString(),
+          },
+        };
+      }
+
+      if (prevStory.numberTreasureCompleted) return prev;
       return {
         ...prev,
-        stars: claimedBefore ? prev.stars : prev.stars + bonusStars,
         interactiveStories: {
           ...prevStory,
-          emotionsCityCompleted: true,
-          badgeUnlocked: true,
-          completionBonusClaimed: true,
-          completedAt: prevStory.completedAt ?? new Date().toISOString(),
+          numberTreasureCompleted: true,
+          numberTreasureCompletedAt:
+            prevStory.numberTreasureCompletedAt ?? new Date().toISOString(),
         },
       };
     });
+  }, []);
 
-    return !alreadyClaimed;
-  };
-
-  const handleCompleteShapesScene = (sceneId: string, starsReward: number): boolean => {
-    const existingScenes = progress.interactiveStories?.shapesIslandScenes ?? [];
-    const isNewScene = !existingScenes.includes(sceneId);
+  const handleCompleteLifeSkill = (skillId: LifeSkillId, starsReward: number): boolean => {
+    const alreadyCompleted = Boolean(progress.lifeSkills?.completedSkills?.[skillId]);
 
     setProgress((prev) => {
-      const prevStory = prev.interactiveStories ?? DEFAULT_PROGRESS.interactiveStories!;
-      const prevScenes = prevStory.shapesIslandScenes ?? [];
-      const alreadyDone = prevScenes.includes(sceneId);
+      const prevLife = prev.lifeSkills ?? DEFAULT_PROGRESS.lifeSkills!;
+      const doneBefore = Boolean(prevLife.completedSkills?.[skillId]);
       return {
         ...prev,
-        stars: alreadyDone ? prev.stars : prev.stars + starsReward,
+        stars: doneBefore ? prev.stars : prev.stars + starsReward,
         totalCorrectAnswers: prev.totalCorrectAnswers + 1,
-        interactiveStories: {
-          ...prevStory,
-          shapesIslandScenes: alreadyDone ? prevScenes : [...prevScenes, sceneId],
+        lifeSkills: {
+          completedSkills: {
+            ...prevLife.completedSkills,
+            [skillId]: true,
+          },
+          completedAt: {
+            ...prevLife.completedAt,
+            [skillId]: prevLife.completedAt?.[skillId] ?? new Date().toISOString(),
+          },
         },
       };
     });
 
-    return isNewScene;
+    return !alreadyCompleted;
   };
 
-  const handleCompleteShapesFinal = (bonusStars: number): boolean => {
-    const alreadyClaimed = Boolean(progress.interactiveStories?.shapesIslandBonusClaimed);
+  const handleSolveAlphabetQuestion = (
+    language: 'ar' | 'en',
+    questionId: string,
+    starsReward: number
+  ): boolean => {
+    const existing =
+      language === 'ar'
+        ? progress.alphabet?.arabicSolvedQuestionIds ?? []
+        : progress.alphabet?.englishSolvedQuestionIds ?? [];
+    const isNew = !existing.includes(questionId);
 
     setProgress((prev) => {
-      const prevStory = prev.interactiveStories ?? DEFAULT_PROGRESS.interactiveStories!;
-      const claimedBefore = Boolean(prevStory.shapesIslandBonusClaimed);
+      const prevAlpha = prev.alphabet ?? DEFAULT_PROGRESS.alphabet!;
+      if (language === 'ar') {
+        const already = prevAlpha.arabicSolvedQuestionIds.includes(questionId);
+        return {
+          ...prev,
+          stars: already ? prev.stars : prev.stars + starsReward,
+          totalCorrectAnswers: prev.totalCorrectAnswers + 1,
+          alphabet: {
+            ...prevAlpha,
+            arabicSolvedQuestionIds: already
+              ? prevAlpha.arabicSolvedQuestionIds
+              : [...prevAlpha.arabicSolvedQuestionIds, questionId],
+          },
+        };
+      }
+
+      const already = prevAlpha.englishSolvedQuestionIds.includes(questionId);
       return {
         ...prev,
-        stars: claimedBefore ? prev.stars : prev.stars + bonusStars,
-        interactiveStories: {
-          ...prevStory,
-          shapesIslandCompleted: true,
-          shapesIslandBadgeUnlocked: true,
-          shapesIslandBonusClaimed: true,
-          shapesIslandCompletedAt:
-            prevStory.shapesIslandCompletedAt ?? new Date().toISOString(),
+        stars: already ? prev.stars : prev.stars + starsReward,
+        totalCorrectAnswers: prev.totalCorrectAnswers + 1,
+        alphabet: {
+          ...prevAlpha,
+          englishSolvedQuestionIds: already
+            ? prevAlpha.englishSolvedQuestionIds
+            : [...prevAlpha.englishSolvedQuestionIds, questionId],
         },
       };
     });
 
-    return !alreadyClaimed;
+    return isNew;
+  };
+
+  const handleCompleteAlphabetLetter = useCallback((language: 'ar' | 'en', letterId: string) => {
+    setProgress((prev) => {
+      const prevAlpha = prev.alphabet ?? DEFAULT_PROGRESS.alphabet!;
+      if (language === 'ar') {
+        if (prevAlpha.arabicCompletedLetters.includes(letterId)) return prev;
+        return {
+          ...prev,
+          alphabet: {
+            ...prevAlpha,
+            arabicCompletedLetters: [...prevAlpha.arabicCompletedLetters, letterId],
+          },
+        };
+      }
+      if (prevAlpha.englishCompletedLetters.includes(letterId)) return prev;
+      return {
+        ...prev,
+        alphabet: {
+          ...prevAlpha,
+          englishCompletedLetters: [...prevAlpha.englishCompletedLetters, letterId],
+        },
+      };
+    });
+  }, []);
+
+  const handleCompleteAlphabetLevel = useCallback((language: 'ar' | 'en', level: number) => {
+    setProgress((prev) => {
+      const prevAlpha = prev.alphabet ?? DEFAULT_PROGRESS.alphabet!;
+      if (language === 'ar') {
+        if (prevAlpha.arabicCompletedLevels.includes(level)) return prev;
+        return {
+          ...prev,
+          alphabet: {
+            ...prevAlpha,
+            arabicCompletedLevels: [...prevAlpha.arabicCompletedLevels, level],
+          },
+        };
+      }
+      if (prevAlpha.englishCompletedLevels.includes(level)) return prev;
+      return {
+        ...prev,
+        alphabet: {
+          ...prevAlpha,
+          englishCompletedLevels: [...prevAlpha.englishCompletedLevels, level],
+        },
+      };
+    });
+  }, []);
+
+  const handleCompleteWordBuildingWord = (
+    mode: WordBuildingGameMode,
+    wordId: string,
+    starsReward: number,
+    difficulty?: WordBuildingDifficulty
+  ): boolean => {
+    const currentWb = progress.wordBuilding ?? DEFAULT_PROGRESS.wordBuilding!;
+    const existingList =
+      mode === 'arabic-build'
+        ? currentWb.completedArabicWordIds
+        : mode === 'scrambled'
+        ? currentWb.completedScrambledWordIds
+        : mode === 'listen-build'
+        ? currentWb.completedListenWordIds
+        : currentWb.completedEnglishWordIds;
+    const isNew = !existingList.includes(wordId);
+
+    setProgress((prev) => {
+      const prevWb = prev.wordBuilding ?? DEFAULT_PROGRESS.wordBuilding!;
+
+      const listForMode =
+        mode === 'arabic-build'
+          ? prevWb.completedArabicWordIds
+          : mode === 'scrambled'
+          ? prevWb.completedScrambledWordIds
+          : mode === 'listen-build'
+          ? prevWb.completedListenWordIds
+          : prevWb.completedEnglishWordIds;
+
+      const alreadyCompleted = listForMode.includes(wordId);
+      const updatedList = alreadyCompleted ? listForMode : [...listForMode, wordId];
+
+      let nextUnlockedLevels = [...prevWb.unlockedScrambledLevels];
+      let nextCompletedLevels = [...prevWb.completedScrambledLevels];
+
+      if (mode === 'scrambled' && difficulty) {
+        const levelWordIds = SCRAMBLED_WORDS_BY_LEVEL[difficulty].map((w) => w.id);
+        const allLevelWordsDone = levelWordIds.every((id) => updatedList.includes(id));
+
+        if (allLevelWordsDone) {
+          if (!nextCompletedLevels.includes(difficulty)) {
+            nextCompletedLevels = [...nextCompletedLevels, difficulty];
+          }
+          if (difficulty === 'easy' && !nextUnlockedLevels.includes('medium')) {
+            nextUnlockedLevels = [...nextUnlockedLevels, 'medium'];
+          }
+          if (difficulty === 'medium' && !nextUnlockedLevels.includes('advanced')) {
+            nextUnlockedLevels = [...nextUnlockedLevels, 'advanced'];
+          }
+        }
+      }
+
+      return {
+        ...prev,
+        stars: alreadyCompleted ? prev.stars : prev.stars + starsReward,
+        totalCorrectAnswers: prev.totalCorrectAnswers + 1,
+        wordBuilding: {
+          ...prevWb,
+          completedArabicWordIds:
+            mode === 'arabic-build' ? updatedList : prevWb.completedArabicWordIds,
+          completedScrambledWordIds:
+            mode === 'scrambled' ? updatedList : prevWb.completedScrambledWordIds,
+          completedListenWordIds:
+            mode === 'listen-build' ? updatedList : prevWb.completedListenWordIds,
+          completedEnglishWordIds:
+            mode === 'english-build' ? updatedList : prevWb.completedEnglishWordIds,
+          unlockedScrambledLevels: nextUnlockedLevels,
+          completedScrambledLevels: nextCompletedLevels,
+          correctAnswersCount: prevWb.correctAnswersCount + 1,
+        },
+      };
+    });
+
+    return isNew;
   };
 
   const handleToggleSound = () => {
@@ -650,6 +955,14 @@ export default function App() {
         return { title: 'المستويات والإنجازات', backTarget: 'home' };
       case 'interactive-stories':
         return { title: 'القصص التفاعلية', backTarget: 'home' };
+      case 'life-skills':
+        return { title: 'مهارات الحياة اليومية', backTarget: 'home' };
+      case 'arabic-alphabet':
+        return { title: 'تعلم الحروف العربية', backTarget: 'home' };
+      case 'english-alphabet':
+        return { title: 'تعلم الحروف الإنجليزية', backTarget: 'home' };
+      case 'word-building':
+        return { title: 'تكوين الكلمات والكلمات المبعثرة', backTarget: 'home' };
       case 'lessons':
         return { title: 'الدروس' };
       case 'rewards':
@@ -690,7 +1003,6 @@ export default function App() {
           user={user}
           progress={progress}
           onNavigate={navigateTo}
-          onOpenStory={handleOpenStory}
         />
       )}
 
@@ -803,12 +1115,46 @@ export default function App() {
 
       {currentScreen === 'interactive-stories' && (
         <InteractiveStoryScreen
-          initialStoryId={activeStoryId}
           progress={progress}
-          onCompleteStoryScene={handleCompleteStoryScene}
-          onCompleteStoryFinal={handleCompleteStoryFinal}
-          onCompleteShapesScene={handleCompleteShapesScene}
-          onCompleteShapesFinal={handleCompleteShapesFinal}
+          onCompleteChallenge={handleCompleteLibraryChallenge}
+          onCompleteStory={handleCompleteLibraryStory}
+          onNavigate={navigateTo}
+        />
+      )}
+
+      {currentScreen === 'life-skills' && (
+        <LifeSkillsScreen
+          progress={progress}
+          onToggleSound={handleToggleSound}
+          onCompleteSkill={handleCompleteLifeSkill}
+          onNavigate={navigateTo}
+        />
+      )}
+
+      {currentScreen === 'arabic-alphabet' && (
+        <ArabicAlphabetScreen
+          progress={progress}
+          onSolveQuestion={(qId, stars) => handleSolveAlphabetQuestion('ar', qId, stars)}
+          onCompleteLetter={(letterId) => handleCompleteAlphabetLetter('ar', letterId)}
+          onCompleteLevel={(level) => handleCompleteAlphabetLevel('ar', level)}
+          onNavigate={navigateTo}
+        />
+      )}
+
+      {currentScreen === 'english-alphabet' && (
+        <EnglishAlphabetScreen
+          progress={progress}
+          onSolveQuestion={(qId, stars) => handleSolveAlphabetQuestion('en', qId, stars)}
+          onCompleteLetter={(letterId) => handleCompleteAlphabetLetter('en', letterId)}
+          onCompleteLevel={(level) => handleCompleteAlphabetLevel('en', level)}
+          onNavigate={navigateTo}
+        />
+      )}
+
+      {currentScreen === 'word-building' && (
+        <WordBuildingScreen
+          progress={progress}
+          onCompleteWord={handleCompleteWordBuildingWord}
           onNavigate={navigateTo}
         />
       )}

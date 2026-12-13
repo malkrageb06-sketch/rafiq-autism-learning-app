@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ArrowRight,
   Award,
@@ -12,12 +12,17 @@ import {
   Users,
   Volume2,
   VolumeX,
+  X,
 } from 'lucide-react';
 import { ScreenId } from '../types/rafiq';
 import { toArabicDigits } from '../data/learningData';
 import { RafiqLogo } from './Illustrations';
 import { OfflineIndicator, PWAInstallButton } from './PWAStatusComponents';
 import { SyncStatus } from '../hooks/useOnlineStatus';
+import {
+  dismissArabicAudioMessage,
+  subscribeArabicAudioStatus,
+} from '../utils/audio';
 
 interface AppShellProps {
   currentScreen: ScreenId;
@@ -75,6 +80,18 @@ export const AppShell: React.FC<AppShellProps> = ({
   contentUpdatedNotice = false,
   children,
 }) => {
+  const [arabicVoiceNotice, setArabicVoiceNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    return subscribeArabicAudioStatus((status) => {
+      setArabicVoiceNotice(status.message);
+    });
+  }, []);
+
+  useEffect(() => {
+    dismissArabicAudioMessage();
+  }, [currentScreen]);
+
   const showChrome = currentScreen !== 'splash' && currentScreen !== 'login';
   const isPrimaryTabScreen =
     currentScreen === 'home' ||
@@ -225,6 +242,27 @@ export const AppShell: React.FC<AppShellProps> = ({
         syncStatus={syncStatus}
         contentUpdatedNotice={contentUpdatedNotice}
       />
+
+      {arabicVoiceNotice && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-20 md:bottom-6 left-4 right-4 md:left-auto md:right-6 z-50 max-w-md rounded-2xl bg-[#FFFBEB] border border-[#FDE68A] px-4 py-3 shadow-lg flex items-center justify-between gap-3 text-[#92400E]"
+        >
+          <div className="flex items-center gap-2.5 text-sm font-extrabold">
+            <VolumeX className="w-5 h-5 text-[#D97706] shrink-0" />
+            <span>{arabicVoiceNotice}</span>
+          </div>
+          <button
+            type="button"
+            onClick={dismissArabicAudioMessage}
+            aria-label="إغلاق التنبيه"
+            className="p-1.5 rounded-full hover:bg-[#FEF3C7] text-[#92400E]"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
     </div>
   );
 };

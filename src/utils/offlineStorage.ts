@@ -1,4 +1,4 @@
-import { ModuleKey, ModuleTierProgress, ProgressState, UserAccount } from '../types/rafiq';
+import { LifeSkillId, ModuleKey, ModuleTierProgress, ProgressState, UserAccount } from '../types/rafiq';
 
 export const LOCAL_STORAGE_KEY = 'rafiq_asd_learning_v1';
 export const AUTH_SESSION_STORAGE_KEY = 'rafiq_auth_session_v1';
@@ -6,10 +6,11 @@ const SYNC_ID_KEY = 'rafiq_sync_profile_id_v1';
 const CONTENT_MANIFEST_STORAGE_KEY = 'rafiq_content_manifest_v1';
 
 const DB_NAME = 'rafiq_offline_db';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 const STORE_USER_STATE = 'user_state';
 const STORE_TTS_AUDIO = 'tts_audio_cache';
 const STORE_CONTENT = 'content_updates';
+const STORE_LIFE_SKILL_VIDEOS = 'life_skill_videos';
 
 export interface PersistedUserState {
   id: string;
@@ -47,6 +48,9 @@ function openOfflineDb(): Promise<IDBDatabase | null> {
         }
         if (!db.objectStoreNames.contains(STORE_CONTENT)) {
           db.createObjectStore(STORE_CONTENT, { keyPath: 'id' });
+        }
+        if (!db.objectStoreNames.contains(STORE_LIFE_SKILL_VIDEOS)) {
+          db.createObjectStore(STORE_LIFE_SKILL_VIDEOS, { keyPath: 'skillId' });
         }
       };
       request.onsuccess = () => resolve(request.result);
@@ -231,6 +235,102 @@ export function loadLocalContentManifest(): PublishedContentManifest | null {
   }
 }
 
+export interface StoredLifeSkillVideo {
+  skillId: LifeSkillId;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  blob: Blob;
+  updatedAt: number;
+}
+
+export async function saveLifeSkillVideoBlob(
+  skillId: LifeSkillId,
+  fileName: string,
+  blob: Blob
+): Promise<boolean> {
+  const db = await openOfflineDb();
+  if (!db) return false;
+
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(STORE_LIFE_SKILL_VIDEOS, 'readwrite');
+      const store = tx.objectStore(STORE_LIFE_SKILL_VIDEOS);
+      const record: StoredLifeSkillVideo = {
+        skillId,
+        fileName,
+        mimeType: blob.type || 'video/mp4',
+        sizeBytes: blob.size,
+        blob,
+        updatedAt: Date.now(),
+      };
+      store.put(record);
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => resolve(false);
+    } catch {
+      resolve(false);
+    }
+  });
+}
+
+export async function loadLifeSkillVideoRecord(
+  skillId: LifeSkillId
+): Promise<StoredLifeSkillVideo | null> {
+  const db = await openOfflineDb();
+  if (!db) return null;
+
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(STORE_LIFE_SKILL_VIDEOS, 'readonly');
+      const store = tx.objectStore(STORE_LIFE_SKILL_VIDEOS);
+      const req = store.get(skillId);
+      req.onsuccess = () => {
+        resolve((req.result as StoredLifeSkillVideo | undefined) ?? null);
+      };
+      req.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+export async function deleteLifeSkillVideoRecord(skillId: LifeSkillId): Promise<void> {
+  const db = await openOfflineDb();
+  if (!db) return;
+
+  await new Promise<void>((resolve) => {
+    try {
+      const tx = db.transaction(STORE_LIFE_SKILL_VIDEOS, 'readwrite');
+      const store = tx.objectStore(STORE_LIFE_SKILL_VIDEOS);
+      store.delete(skillId);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    } catch {
+      resolve();
+    }
+  });
+}
+
+export async function listSavedLifeSkillVideoIds(): Promise<LifeSkillId[]> {
+  const db = await openOfflineDb();
+  if (!db) return [];
+
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(STORE_LIFE_SKILL_VIDEOS, 'readonly');
+      const store = tx.objectStore(STORE_LIFE_SKILL_VIDEOS);
+      const req = store.getAllKeys();
+      req.onsuccess = () => {
+        const keys = Array.isArray(req.result) ? (req.result as LifeSkillId[]) : [];
+        resolve(keys);
+      };
+      req.onerror = () => resolve([]);
+    } catch {
+      resolve([]);
+    }
+  });
+}
+
 export function mergeProgressStates(
   local: ProgressState,
   remote: Partial<ProgressState>
@@ -280,6 +380,18 @@ export function mergeProgressStates(
   const mergedShapesScenes = Array.from(
     new Set([...(localStory?.shapesIslandScenes ?? []), ...(remoteStory?.shapesIslandScenes ?? [])])
   );
+  const mergedColorKingdomChallenges = Array.from(
+    new Set([
+      ...(localStory?.colorKingdomCompletedChallenges ?? []),
+      ...(remoteStory?.colorKingdomCompletedChallenges ?? []),
+    ])
+  );
+  const mergedNumberTreasureChallenges = Array.from(
+    new Set([
+      ...(localStory?.numberTreasureCompletedChallenges ?? []),
+      ...(remoteStory?.numberTreasureCompletedChallenges ?? []),
+    ])
+  );
 
   return {
     ...local,
@@ -317,6 +429,121 @@ export function mergeProgressStates(
       ),
       shapesIslandCompletedAt:
         localStory?.shapesIslandCompletedAt ?? remoteStory?.shapesIslandCompletedAt ?? null,
+      colorKingdomCompleted: Boolean(
+        localStory?.colorKingdomCompleted || remoteStory?.colorKingdomCompleted
+      ),
+      colorKingdomCompletedChallenges: mergedColorKingdomChallenges,
+      colorKingdomCompletedAt:
+        localStory?.colorKingdomCompletedAt ?? remoteStory?.colorKingdomCompletedAt ?? null,
+      numberTreasureCompleted: Boolean(
+        localStory?.numberTreasureCompleted || remoteStory?.numberTreasureCompleted
+      ),
+      numberTreasureCompletedChallenges: mergedNumberTreasureChallenges,
+      numberTreasureCompletedAt:
+        localStory?.numberTreasureCompletedAt ?? remoteStory?.numberTreasureCompletedAt ?? null,
+    },
+    lifeSkills: {
+      completedSkills: {
+        ...(remote.lifeSkills?.completedSkills ?? {}),
+        ...(local.lifeSkills?.completedSkills ?? {}),
+        'school-bag': Boolean(
+          local.lifeSkills?.completedSkills?.['school-bag'] ||
+            remote.lifeSkills?.completedSkills?.['school-bag']
+        ),
+        sandwich: Boolean(
+          local.lifeSkills?.completedSkills?.sandwich ||
+            remote.lifeSkills?.completedSkills?.sandwich
+        ),
+        shoelaces: Boolean(
+          local.lifeSkills?.completedSkills?.shoelaces ||
+            remote.lifeSkills?.completedSkills?.shoelaces
+        ),
+      },
+      completedAt: {
+        ...(remote.lifeSkills?.completedAt ?? {}),
+        ...(local.lifeSkills?.completedAt ?? {}),
+      },
+    },
+    alphabet: {
+      arabicCompletedLetters: Array.from(
+        new Set([
+          ...(local.alphabet?.arabicCompletedLetters ?? []),
+          ...(remote.alphabet?.arabicCompletedLetters ?? []),
+        ])
+      ),
+      arabicCompletedLevels: Array.from(
+        new Set([
+          ...(local.alphabet?.arabicCompletedLevels ?? []),
+          ...(remote.alphabet?.arabicCompletedLevels ?? []),
+        ])
+      ),
+      arabicSolvedQuestionIds: Array.from(
+        new Set([
+          ...(local.alphabet?.arabicSolvedQuestionIds ?? []),
+          ...(remote.alphabet?.arabicSolvedQuestionIds ?? []),
+        ])
+      ),
+      englishCompletedLetters: Array.from(
+        new Set([
+          ...(local.alphabet?.englishCompletedLetters ?? []),
+          ...(remote.alphabet?.englishCompletedLetters ?? []),
+        ])
+      ),
+      englishCompletedLevels: Array.from(
+        new Set([
+          ...(local.alphabet?.englishCompletedLevels ?? []),
+          ...(remote.alphabet?.englishCompletedLevels ?? []),
+        ])
+      ),
+      englishSolvedQuestionIds: Array.from(
+        new Set([
+          ...(local.alphabet?.englishSolvedQuestionIds ?? []),
+          ...(remote.alphabet?.englishSolvedQuestionIds ?? []),
+        ])
+      ),
+    },
+    wordBuilding: {
+      completedArabicWordIds: Array.from(
+        new Set([
+          ...(local.wordBuilding?.completedArabicWordIds ?? []),
+          ...(remote.wordBuilding?.completedArabicWordIds ?? []),
+        ])
+      ),
+      completedScrambledWordIds: Array.from(
+        new Set([
+          ...(local.wordBuilding?.completedScrambledWordIds ?? []),
+          ...(remote.wordBuilding?.completedScrambledWordIds ?? []),
+        ])
+      ),
+      completedListenWordIds: Array.from(
+        new Set([
+          ...(local.wordBuilding?.completedListenWordIds ?? []),
+          ...(remote.wordBuilding?.completedListenWordIds ?? []),
+        ])
+      ),
+      completedEnglishWordIds: Array.from(
+        new Set([
+          ...(local.wordBuilding?.completedEnglishWordIds ?? []),
+          ...(remote.wordBuilding?.completedEnglishWordIds ?? []),
+        ])
+      ),
+      unlockedScrambledLevels: Array.from(
+        new Set([
+          'easy',
+          ...(local.wordBuilding?.unlockedScrambledLevels ?? []),
+          ...(remote.wordBuilding?.unlockedScrambledLevels ?? []),
+        ])
+      ),
+      completedScrambledLevels: Array.from(
+        new Set([
+          ...(local.wordBuilding?.completedScrambledLevels ?? []),
+          ...(remote.wordBuilding?.completedScrambledLevels ?? []),
+        ])
+      ),
+      correctAnswersCount: Math.max(
+        local.wordBuilding?.correctAnswersCount ?? 0,
+        remote.wordBuilding?.correctAnswersCount ?? 0
+      ),
     },
   };
 }

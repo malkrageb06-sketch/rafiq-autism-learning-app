@@ -312,3 +312,351 @@ export const SHAPES_ISLAND_STORY = {
     },
   ] as ShapesIslandScene[],
 };
+
+export type LibraryStoryId = 'color-kingdom' | 'number-treasure';
+
+export type RafiqStoryPose = 'welcome' | 'teaching' | 'thinking' | 'pointing' | 'celebrating';
+
+export type StorySceneVisualType =
+  | 'kingdom-empty'
+  | 'red-apple'
+  | 'yellow-sun'
+  | 'green-tree'
+  | 'blue-sky'
+  | 'kingdom-colorful'
+  | 'treasure-map'
+  | 'one-apple'
+  | 'two-teddies'
+  | 'three-stars'
+  | 'five-balloons'
+  | 'treasure-chest';
+
+export interface LibraryStoryChoice {
+  id: string;
+  label: string;
+  emoji?: string;
+  colorHex?: string;
+  visualKind: 'apple' | 'color-swatch' | 'number';
+  countValue?: number;
+}
+
+export interface LibraryStoryScene {
+  id: string;
+  sceneNumber: number;
+  kind: 'intro' | 'challenge' | 'final';
+  title: string;
+  badgeLabel: string;
+  narrationText: string;
+  rafiqPose: RafiqStoryPose;
+  visualType: StorySceneVisualType;
+  /** Optional MP4 URL for future AI-generated videos; placeholder SVG illustrations render when absent */
+  videoUrl?: string;
+  durationSeconds: number;
+  ctaLabel?: string;
+  questionPrompt?: string;
+  choices?: [LibraryStoryChoice, LibraryStoryChoice, LibraryStoryChoice];
+  correctChoiceId?: string;
+  starsReward: number;
+  encouragementMessage: string;
+  accentColor: string;
+  softBg: string;
+  borderColor: string;
+}
+
+export interface LibraryStoryDefinition {
+  id: LibraryStoryId;
+  title: string;
+  subtitle: string;
+  cardEmoji: string;
+  awardTitle: string;
+  badgeId: 'colors-hero' | 'numbers-hero';
+  accentColor: string;
+  cardBg: string;
+  cardBorder: string;
+  scenes: LibraryStoryScene[];
+}
+
+export const COLOR_KINGDOM_STORY: LibraryStoryDefinition = {
+  id: 'color-kingdom',
+  title: 'رفيق ومملكة الألوان',
+  subtitle: 'ساعد رفيق في إعادة الألوان المفقودة إلى المملكة السحرية',
+  cardEmoji: '🎨',
+  awardTitle: 'وسام بطل الألوان',
+  badgeId: 'colors-hero',
+  accentColor: '#E5534B',
+  cardBg: '#FEF2F2',
+  cardBorder: '#FECACA',
+  scenes: [
+    {
+      id: 'ck-s1-arrival',
+      sceneNumber: 1,
+      kind: 'intro',
+      title: 'الوصول إلى مملكة الألوان',
+      badgeLabel: 'المشهد ١ · البداية',
+      narrationText:
+        'مرحباً يا صديقي! لقد اختفت الألوان من المملكة. هل تساعدني في إعادتها؟',
+      rafiqPose: 'welcome',
+      visualType: 'kingdom-empty',
+      durationSeconds: 7,
+      ctaLabel: 'ابدأ المغامرة',
+      starsReward: 0,
+      encouragementMessage: 'هيا ننطلق مع رفيق لإعادة الألوان الجميلة!',
+      accentColor: '#4A90E2',
+      softBg: '#EFF6FF',
+      borderColor: '#BFDBFE',
+    },
+    {
+      id: 'ck-s2-red-apple',
+      sceneNumber: 2,
+      kind: 'challenge',
+      title: 'التفاحة الحمراء',
+      badgeLabel: 'المشهد ٢ · اللون الأحمر',
+      narrationText: 'انظر! ظهرت تفاحة في البستان. هيا نعيد إليها لونها الأحمر المشرق!',
+      rafiqPose: 'pointing',
+      visualType: 'red-apple',
+      durationSeconds: 6,
+      questionPrompt: 'أين التفاحة الحمراء؟',
+      choices: [
+        { id: 'red', label: 'التفاحة الحمراء', colorHex: '#E5534B', visualKind: 'apple' },
+        { id: 'blue', label: 'التفاحة الزرقاء', colorHex: '#4A90E2', visualKind: 'apple' },
+        { id: 'yellow', label: 'التفاحة الصفراء', colorHex: '#F5B800', visualKind: 'apple' },
+      ],
+      correctChoiceId: 'red',
+      starsReward: 5,
+      encouragementMessage: 'أحسنت يا بطل! أعدت اللون الأحمر إلى التفاحة اللذيذة 🍎',
+      accentColor: '#E5534B',
+      softBg: '#FEF2F2',
+      borderColor: '#FECACA',
+    },
+    {
+      id: 'ck-s3-yellow-sun',
+      sceneNumber: 3,
+      kind: 'challenge',
+      title: 'الشمس الصفراء',
+      badgeLabel: 'المشهد ٣ · اللون الأصفر',
+      narrationText: 'رفيق يبحث في السماء عن الشمس الدافئة ليضيء المملكة بلونها الذهبي.',
+      rafiqPose: 'thinking',
+      visualType: 'yellow-sun',
+      durationSeconds: 6,
+      questionPrompt: 'اختر اللون الأصفر',
+      choices: [
+        { id: 'red', label: 'أحمر', colorHex: '#E5534B', visualKind: 'color-swatch' },
+        { id: 'yellow', label: 'أصفر', colorHex: '#F5B800', visualKind: 'color-swatch' },
+        { id: 'blue', label: 'أزرق', colorHex: '#4A90E2', visualKind: 'color-swatch' },
+      ],
+      correctChoiceId: 'yellow',
+      starsReward: 5,
+      encouragementMessage: 'رائع جداً! أشرقت الشمس باللون الأصفر الدافئ ☀️',
+      accentColor: '#F59E0B',
+      softBg: '#FEFCE8',
+      borderColor: '#FDE68A',
+    },
+    {
+      id: 'ck-s4-green-tree',
+      sceneNumber: 4,
+      kind: 'challenge',
+      title: 'الشجرة الخضراء',
+      badgeLabel: 'المشهد ٤ · اللون الأخضر',
+      narrationText: 'وجد رفيق شجرة جميلة في الحديقة! لنكتشف لون أوراقها المريح للعين.',
+      rafiqPose: 'teaching',
+      visualType: 'green-tree',
+      durationSeconds: 6,
+      questionPrompt: 'ما لون الشجرة؟',
+      choices: [
+        { id: 'yellow', label: 'أصفر', colorHex: '#F5B800', visualKind: 'color-swatch' },
+        { id: 'green', label: 'أخضر', colorHex: '#4CAF50', visualKind: 'color-swatch' },
+        { id: 'red', label: 'أحمر', colorHex: '#E5534B', visualKind: 'color-swatch' },
+      ],
+      correctChoiceId: 'green',
+      starsReward: 5,
+      encouragementMessage: 'ممتاز! لون الشجرة أخضر جميل مثل الطبيعة الهادئة 🌳',
+      accentColor: '#4CAF50',
+      softBg: '#F0FDF4',
+      borderColor: '#BBF7D0',
+    },
+    {
+      id: 'ck-s5-blue-sky',
+      sceneNumber: 5,
+      kind: 'challenge',
+      title: 'السماء الزرقاء',
+      badgeLabel: 'المشهد ٥ · اللون الأزرق',
+      narrationText: 'بقي لون واحد فقط لتعود المملكة زاهية! لنختار لون السماء الصافية.',
+      rafiqPose: 'pointing',
+      visualType: 'blue-sky',
+      durationSeconds: 6,
+      questionPrompt: 'اختر اللون الأزرق',
+      choices: [
+        { id: 'green', label: 'أخضر', colorHex: '#4CAF50', visualKind: 'color-swatch' },
+        { id: 'yellow', label: 'أصفر', colorHex: '#F5B800', visualKind: 'color-swatch' },
+        { id: 'blue', label: 'أزرق', colorHex: '#4A90E2', visualKind: 'color-swatch' },
+      ],
+      correctChoiceId: 'blue',
+      starsReward: 5,
+      encouragementMessage: 'أبدعت! تلوّنت السماء باللون الأزرق الصافي 💙',
+      accentColor: '#4A90E2',
+      softBg: '#EFF6FF',
+      borderColor: '#BFDBFE',
+    },
+    {
+      id: 'ck-s6-celebration',
+      sceneNumber: 6,
+      kind: 'final',
+      title: 'عودة الألوان إلى المملكة',
+      badgeLabel: 'المشهد ٦ · النهاية السعيدة',
+      narrationText: 'أحسنت يا بطل! لقد أعدنا الألوان إلى المملكة!',
+      rafiqPose: 'celebrating',
+      visualType: 'kingdom-colorful',
+      durationSeconds: 7,
+      starsReward: 0,
+      encouragementMessage: 'مبارك! حصلت على وسام بطل الألوان 🏅',
+      accentColor: '#4CAF50',
+      softBg: '#F0FDF4',
+      borderColor: '#86EFAC',
+    },
+  ],
+};
+
+export const NUMBER_TREASURE_STORY: LibraryStoryDefinition = {
+  id: 'number-treasure',
+  title: 'رفيق وكنز الأرقام',
+  subtitle: 'حل تحديات العد مع رفيق لفتح صندوق الكنز السحري',
+  cardEmoji: '🗺️',
+  awardTitle: 'وسام بطل الأرقام',
+  badgeId: 'numbers-hero',
+  accentColor: '#4A90E2',
+  cardBg: '#EFF6FF',
+  cardBorder: '#BFDBFE',
+  scenes: [
+    {
+      id: 'nt-s1-map',
+      sceneNumber: 1,
+      kind: 'intro',
+      title: 'خريطة الكنز السحرية',
+      badgeLabel: 'المشهد ١ · البداية',
+      narrationText: 'مرحباً يا صديقي! وجدت خريطة كنز. هيا نبحث عنه معاً!',
+      rafiqPose: 'welcome',
+      visualType: 'treasure-map',
+      durationSeconds: 7,
+      ctaLabel: 'ابدأ المغامرة',
+      starsReward: 0,
+      encouragementMessage: 'هيا نتبع الخريطة خطوة بخطوة مع رفيق!',
+      accentColor: '#4A90E2',
+      softBg: '#EFF6FF',
+      borderColor: '#BFDBFE',
+    },
+    {
+      id: 'nt-s2-one-apple',
+      sceneNumber: 2,
+      kind: 'challenge',
+      title: 'المحطة الأولى: التفاحة',
+      badgeLabel: 'المشهد ٢ · الرقم ١',
+      narrationText: 'توقفنا عند المحطة الأولى على الخريطة، وظهرت تفاحة حمراء واحدة.',
+      rafiqPose: 'pointing',
+      visualType: 'one-apple',
+      durationSeconds: 6,
+      questionPrompt: 'كم تفاحة ترى؟',
+      choices: [
+        { id: '1', label: '١', emoji: '🍎', visualKind: 'number', countValue: 1 },
+        { id: '2', label: '٢', emoji: '🍎', visualKind: 'number', countValue: 2 },
+        { id: '3', label: '٣', emoji: '🍎', visualKind: 'number', countValue: 3 },
+      ],
+      correctChoiceId: '1',
+      starsReward: 5,
+      encouragementMessage: 'ممتاز يا بطل! توجد تفاحة واحدة فقط (١) 🍎',
+      accentColor: '#E5534B',
+      softBg: '#FEF2F2',
+      borderColor: '#FECACA',
+    },
+    {
+      id: 'nt-s3-two-teddies',
+      sceneNumber: 3,
+      kind: 'challenge',
+      title: 'المحطة الثانية: الدباديب اللطيفة',
+      badgeLabel: 'المشهد ٣ · الرقم ٢',
+      narrationText: 'في المحطة الثانية، وجد رفيق ألعاب دباديب ناعمة تنتظرنا لنعدها معاً.',
+      rafiqPose: 'teaching',
+      visualType: 'two-teddies',
+      durationSeconds: 6,
+      questionPrompt: 'كم لعبة ترى؟',
+      choices: [
+        { id: '1', label: '١', emoji: '🧸', visualKind: 'number', countValue: 1 },
+        { id: '2', label: '٢', emoji: '🧸', visualKind: 'number', countValue: 2 },
+        { id: '3', label: '٣', emoji: '🧸', visualKind: 'number', countValue: 3 },
+      ],
+      correctChoiceId: '2',
+      starsReward: 5,
+      encouragementMessage: 'رائع! هناك لعبتان اثنتان (٢) 🧸🧸',
+      accentColor: '#D97706',
+      softBg: '#FFFBEB',
+      borderColor: '#FDE68A',
+    },
+    {
+      id: 'nt-s4-three-stars',
+      sceneNumber: 4,
+      kind: 'challenge',
+      title: 'المحطة الثالثة: النجوم المضيئة',
+      badgeLabel: 'المشهد ٤ · الرقم ٣',
+      narrationText: 'اقتربنا من الكنز! انظر إلى النجوم المضيئة فوق الصخرة السحرية.',
+      rafiqPose: 'thinking',
+      visualType: 'three-stars',
+      durationSeconds: 6,
+      questionPrompt: 'كم نجمة ترى؟',
+      choices: [
+        { id: '2', label: '٢', emoji: '⭐', visualKind: 'number', countValue: 2 },
+        { id: '3', label: '٣', emoji: '⭐', visualKind: 'number', countValue: 3 },
+        { id: '4', label: '٤', emoji: '⭐', visualKind: 'number', countValue: 4 },
+      ],
+      correctChoiceId: '3',
+      starsReward: 5,
+      encouragementMessage: 'أحسنت! لدينا ثلاث نجوم مضيئة (٣) ⭐⭐⭐',
+      accentColor: '#F59E0B',
+      softBg: '#FEFCE8',
+      borderColor: '#FDE047',
+    },
+    {
+      id: 'nt-s5-five-balloons',
+      sceneNumber: 5,
+      kind: 'challenge',
+      title: 'المحطة الرابعة: البالونات الملونة',
+      badgeLabel: 'المشهد ٥ · الرقم ٥',
+      narrationText: 'هذه آخر خطوة قبل فتح صندوق الكنز! لنعد هذه البالونات الجميلة بهدوء.',
+      rafiqPose: 'pointing',
+      visualType: 'five-balloons',
+      durationSeconds: 6,
+      questionPrompt: 'كم بالونة ترى؟',
+      choices: [
+        { id: '3', label: '٣', emoji: '🎈', visualKind: 'number', countValue: 3 },
+        { id: '4', label: '٤', emoji: '🎈', visualKind: 'number', countValue: 4 },
+        { id: '5', label: '٥', emoji: '🎈', visualKind: 'number', countValue: 5 },
+      ],
+      correctChoiceId: '5',
+      starsReward: 5,
+      encouragementMessage: 'مذهل يا بطل الأرقام! يوجد خمس بالونات (٥) 🎈',
+      accentColor: '#4CAF50',
+      softBg: '#F0FDF4',
+      borderColor: '#BBF7D0',
+    },
+    {
+      id: 'nt-s6-treasure',
+      sceneNumber: 6,
+      kind: 'final',
+      title: 'صندوق الكنز السحري',
+      badgeLabel: 'المشهد ٦ · النهاية السعيدة',
+      narrationText: 'رائع! لقد نجحنا في العثور على الكنز!',
+      rafiqPose: 'celebrating',
+      visualType: 'treasure-chest',
+      durationSeconds: 7,
+      starsReward: 0,
+      encouragementMessage: 'مبارك! حصلت على وسام بطل الأرقام 🏅',
+      accentColor: '#FFC107',
+      softBg: '#FEFCE8',
+      borderColor: '#FDE047',
+    },
+  ],
+};
+
+export const INTERACTIVE_LIBRARY_STORIES: LibraryStoryDefinition[] = [
+  COLOR_KINGDOM_STORY,
+  NUMBER_TREASURE_STORY,
+];
+

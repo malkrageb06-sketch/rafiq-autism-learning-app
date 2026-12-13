@@ -341,10 +341,13 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Hashed build bundles & static media assets: Cache-First
+  // Hashed build bundles & static media assets (including downloaded educational videos & local audio): Cache-First
   if (
-    url.pathname.startsWith('/assets/') ||
-    /\.(?:png|jpg|jpeg|svg|gif|webp|wav|mp3|ogg|ico|woff|woff2)$/i.test(url.pathname)
+    !request.headers.has('range') &&
+    (url.pathname.startsWith('/assets/') ||
+      url.pathname.startsWith('/videos/') ||
+      url.pathname.startsWith('/audio/') ||
+      /\.(?:png|jpg|jpeg|svg|gif|webp|wav|mp3|ogg|mp4|webm|ico|woff|woff2)$/i.test(url.pathname))
   ) {
     event.respondWith(handleCacheFirst(request, ASSET_CACHE_NAME));
     return;

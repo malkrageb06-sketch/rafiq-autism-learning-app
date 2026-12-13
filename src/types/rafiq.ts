@@ -17,7 +17,11 @@ export type ScreenId =
   | 'daily-routine'
   | 'parent-dashboard'
   | 'achievements'
-  | 'interactive-stories';
+  | 'interactive-stories'
+  | 'life-skills'
+  | 'arabic-alphabet'
+  | 'english-alphabet'
+  | 'word-building';
 
 export type ModuleKey = 'colors' | 'shapes' | 'numbers' | 'emotions';
 
@@ -108,6 +112,42 @@ export interface StoryProgressState {
   shapesIslandBadgeUnlocked?: boolean;
   shapesIslandBonusClaimed?: boolean;
   shapesIslandCompletedAt?: string | null;
+  colorKingdomCompleted?: boolean;
+  colorKingdomCompletedChallenges?: string[];
+  colorKingdomCompletedAt?: string | null;
+  numberTreasureCompleted?: boolean;
+  numberTreasureCompletedChallenges?: string[];
+  numberTreasureCompletedAt?: string | null;
+}
+
+export type LifeSkillId = 'school-bag' | 'sandwich' | 'shoelaces';
+
+export interface LifeSkillsProgressState {
+  completedSkills: Partial<Record<LifeSkillId, boolean>>;
+  completedAt?: Partial<Record<LifeSkillId, string>>;
+}
+
+export interface AlphabetProgressState {
+  arabicCompletedLetters: string[];
+  arabicCompletedLevels: number[];
+  arabicSolvedQuestionIds: string[];
+  englishCompletedLetters: string[];
+  englishCompletedLevels: number[];
+  englishSolvedQuestionIds: string[];
+}
+
+export type WordBuildingDifficulty = 'easy' | 'medium' | 'advanced';
+
+export type WordBuildingGameMode = 'arabic-build' | 'scrambled' | 'listen-build' | 'english-build';
+
+export interface WordBuildingProgressState {
+  completedArabicWordIds: string[];
+  completedScrambledWordIds: string[];
+  completedListenWordIds: string[];
+  completedEnglishWordIds: string[];
+  unlockedScrambledLevels: WordBuildingDifficulty[];
+  completedScrambledLevels: WordBuildingDifficulty[];
+  correctAnswersCount: number;
 }
 
 export interface ProgressState {
@@ -123,6 +163,9 @@ export interface ProgressState {
   aiQuestionsAsked: number;
   dailyRewardClaimedDate: string | null;
   interactiveStories?: StoryProgressState;
+  lifeSkills?: LifeSkillsProgressState;
+  alphabet?: AlphabetProgressState;
+  wordBuilding?: WordBuildingProgressState;
 }
 
 export interface ColorItem {
