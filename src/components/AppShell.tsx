@@ -21,6 +21,7 @@ import { OfflineIndicator, PWAInstallButton } from './PWAStatusComponents';
 import { SyncStatus } from '../hooks/useOnlineStatus';
 import {
   dismissArabicAudioMessage,
+  stopSpeaking,
   subscribeArabicAudioStatus,
 } from '../utils/audio';
 
@@ -89,8 +90,15 @@ export const AppShell: React.FC<AppShellProps> = ({
   }, []);
 
   useEffect(() => {
+    stopSpeaking();
     dismissArabicAudioMessage();
   }, [currentScreen]);
+
+  useEffect(() => {
+    if (!soundEnabled) {
+      stopSpeaking();
+    }
+  }, [soundEnabled]);
 
   const showChrome = currentScreen !== 'splash' && currentScreen !== 'login';
   const isPrimaryTabScreen =

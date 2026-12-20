@@ -27,6 +27,7 @@ interface AskRafiqServerResponse {
   visualCards?: ChatVisualCard[];
   recommendedModule?: ModuleKey | 'none';
   error?: string;
+  errorCode?: string;
 }
 
 interface CachedAiEntry {
@@ -316,8 +317,11 @@ export async function askRafiqAssistant(
   const cleanQuestion = question.trim();
   const cacheKey = normalizeArabicText(cleanQuestion);
 
-  // 1. If offline, Gemini AI requires internet connection
-  if (!isOnline) {
+  const browserReportsOffline =
+    typeof navigator !== 'undefined' && navigator.onLine === false;
+
+  // 1. Only short-circuit as offline when the browser actually reports no internet connection
+  if (browserReportsOffline || (!isOnline && typeof navigator === 'undefined')) {
     return {
       text: OFFLINE_GEMINI_REQUIRED_MESSAGE,
       isOfflineNotice: true,
@@ -354,22 +358,54 @@ export async function askRafiqAssistant(
         body: JSON.stringify({ question: cleanQuestion }),
       });
 
-      let data: AskRafiqServerResponse = {};
+      let data: AskRafiqServerResponse | null = null;
       try {
         data = (await response.json()) as AskRafiqServerResponse;
       } catch {
-        return answerLocalEducationalQuestion(cleanQuestion, 'quota');
+        data = null;
       }
 
-      // When quota exceeded (429) or unavailable (503), return local educational fallback without retrying
-      if (response.status === 429 || response.status === 503) {
-        return answerLocalEducationalQuestion(cleanQuestion, 'quota');
+      if (!data) {
+        if (response.status === 404) {
+          throw new Error(
+            'خدمة المساعد الذكي غير موجودة على هذا الخادم (/api/ask-rafiq). يرجى التحقق من إعدادات النشر.'
+          );
+        }
+        if (response.status === 502 || response.status === 504) {
+          throw new Error(
+            'انتهت مهلة الاستجابة أو تعذر الاتصال بالخادم الخلفي للمساعد الذكي. يرجى المحاولة مرة أخرى.'
+          );
+        }
+        throw new Error(
+          `استجابة غير متوقعة من خادم المساعد الذكي (رمز ${response.status}). يرجى المحاولة مرة أخرى.`
+        );
       }
 
       if (!response.ok) {
-        throw new Error(
-          data.error || 'تعذر الاتصال برفيق الذكي حالياً، يرجى المحاولة مرة أخرى.'
-        );
+        if (data.error) {
+          throw new Error(data.error);
+        }
+        if (response.status === 401 || response.status === 403) {
+          throw new Error(
+            'تعذر التحقق من صلاحية الوصول إلى خدمة Gemini. يرجى مراجعة إعدادات الخادم.'
+          );
+        }
+        if (response.status === 404) {
+          throw new Error(
+            'نموذج الذكاء الاصطناعي أو مسار الخدمة غير متاح حالياً.'
+          );
+        }
+        if (response.status === 429) {
+          throw new Error(
+            'تم إرسال طلبات كثيرة خلال وقت قصير أو استهلاك حصة الخدمة. يرجى الانتظار قليلاً ثم المحاولة مرة أخرى.'
+          );
+        }
+        if (response.status === 503) {
+          throw new Error(
+            'خدمة المساعد الذكي غير متاحة مؤقتاً الآن. يرجى المحاولة مرة أخرى بعد لحظات.'
+          );
+        }
+        throw new Error('حدث خطأ مؤقت في خادم المساعد الذكي. يرجى المحاولة مرة أخرى.');
       }
 
       if (!data.answer || !data.answer.trim()) {
@@ -392,11 +428,16 @@ export async function askRafiqAssistant(
       saveCachedAiReply(cacheKey, reply);
       return reply;
     } catch (err: unknown) {
-      if (
-        !navigator.onLine ||
-        (err instanceof TypeError && /fetch|network|failed/i.test(err.message))
-      ) {
-        return answerLocalEducationalQuestion(cleanQuestion, 'offline');
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        return {
+          text: OFFLINE_GEMINI_REQUIRED_MESSAGE,
+          isOfflineNotice: true,
+        };
+      }
+      if (err instanceof TypeError) {
+        throw new Error(
+          'تعذر الوصول إلى خادم المساعد الذكي رغم وجود اتصال بالإنترنت. يرجى المحاولة مرة أخرى.'
+        );
       }
       throw err;
     } finally {

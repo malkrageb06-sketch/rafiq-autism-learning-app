@@ -3,6 +3,7 @@ import { Volume2 } from 'lucide-react';
 import { EMOTIONS_DATA } from '../data/learningData';
 import { EmotionIllustration } from '../components/Illustrations';
 import { playGentleTap, speakArabic } from '../utils/audio';
+import { SpeakButton } from '../components/SpeakButton';
 
 interface EmotionsLearningScreenProps {
   soundEnabled: boolean;
@@ -28,9 +29,17 @@ export const EmotionsLearningScreen: React.FC<EmotionsLearningScreenProps> = ({
           <h2 className="text-[24px] md:text-[28px] font-extrabold text-[#1E293B]">
             تعلم المشاعر
           </h2>
-          <p className="text-base md:text-lg text-[#64748B] font-medium">
-            تعرّف على تعابير الوجه المختلفة وكيف نعبر عن مشاعرنا بهدوء
-          </p>
+          <div className="flex items-center gap-2">
+            <p className="text-base md:text-lg text-[#64748B] font-medium">
+              تعرّف على تعابير الوجه المختلفة وكيف نعبر عن مشاعرنا بهدوء
+            </p>
+            <SpeakButton
+              text="تعرّف على تعابير الوجه المختلفة وكيف نعبر عن مشاعرنا بهدوء"
+              lang="ar"
+              enabled={soundEnabled}
+              ariaLabel="استمع لتعليمات درس المشاعر"
+            />
+          </div>
         </div>
         <button
           type="button"

@@ -23,6 +23,7 @@ import { toArabicDigits } from '../data/learningData';
 import { ProgressState, ScreenId } from '../types/rafiq';
 import { RafiqMascotPose } from '../components/RafiqMascotPose';
 import { LetterTracingCanvas } from '../components/LetterTracingCanvas';
+import { SpeakButton } from '../components/SpeakButton';
 import { AlphabetQuizView } from '../components/AlphabetQuizView';
 import { playGentleTap, speakLocalEnglish } from '../utils/audio';
 
@@ -135,6 +136,13 @@ export const EnglishAlphabetScreen: React.FC<EnglishAlphabetScreenProps> = ({
                 {selectedLetter.rafiqIntro}
               </p>
             </div>
+            <SpeakButton
+              text={selectedLetter.rafiqIntro}
+              lang="ar"
+              enabled={progress.soundEnabled}
+              ariaLabel="استمع لشرح رفيق"
+              size="md"
+            />
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-stretch">

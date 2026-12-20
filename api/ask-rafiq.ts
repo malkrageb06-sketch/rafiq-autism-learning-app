@@ -104,14 +104,21 @@ export default async function handler(req: VercelRequest, res: ServerResponse): 
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
     sendJson(res, 503, {
-      error: 'لم يتم العثور على مفتاح Gemini API في إعدادات الخادم.',
+      errorCode: 'MISSING_API_KEY',
+      error:
+        'مفتاح خدمة الذكاء الاصطناعي (Gemini) غير مضبوط في إعدادات الخادم المنشور.',
     });
     return;
   }
 
   const ai = new GoogleGenAI({
     apiKey,
-    httpOptions: { timeout: 15000 },
+    httpOptions: {
+      timeout: 15000,
+      headers: {
+        'User-Agent': 'aistudio-build',
+      },
+    },
   });
 
   try {
@@ -207,15 +214,164 @@ export default async function handler(req: VercelRequest, res: ServerResponse): 
     askRafiqCache.set(cacheKey, payload);
     sendJson(res, 200, payload);
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : String(err);
-    if (message.includes('429') || message.includes('RESOURCE_EXHAUSTED')) {
-      sendJson(res, 429, {
-        error: 'تم تجاوز حد الطلبات المؤقت. يرجى الانتظار قليلاً ثم المحاولة مرة أخرى.',
-      });
-      return;
-    }
-    sendJson(res, 500, {
-      error: 'حدث خطأ مؤقت أثناء التواصل مع رفيق الذكي. يرجى المحاولة مرة أخرى.',
+    const classified = classifyGeminiError(err);
+    console.error('[ask-rafiq] Gemini error:', {
+      errorCode: classified.errorCode,
+      status: classified.status,
+      errorName: err instanceof Error ? err.name : typeof err,
+    });
+    sendJson(res, classified.status, {
+      errorCode: classified.errorCode,
+      error: classified.error,
     });
   }
+}
+
+interface ClassifiedGeminiError {
+  status: number;
+  errorCode:
+    | 'INVALID_API_KEY'
+    | 'AUTH_ERROR'
+    | 'MODEL_NOT_FOUND'
+    | 'RATE_LIMIT'
+    | 'QUOTA_EXHAUSTED'
+    | 'TIMEOUT'
+    | 'NETWORK_ERROR'
+    | 'SERVICE_UNAVAILABLE'
+    | 'SERVER_ERROR';
+  error: string;
+}
+
+function extractNumericStatus(err: unknown): number | undefined {
+  if (!err || typeof err !== 'object') return undefined;
+  const candidate = err as {
+    status?: unknown;
+    code?: unknown;
+    response?: { status?: unknown };
+  };
+  for (const val of [candidate.status, candidate.response?.status, candidate.code]) {
+    if (typeof val === 'number' && val >= 400 && val < 600) {
+      return val;
+    }
+  }
+  return undefined;
+}
+
+function classifyGeminiError(err: unknown): ClassifiedGeminiError {
+  const errName = err instanceof Error ? err.name : '';
+  const message = err instanceof Error ? err.message : String(err);
+  const lower = message.toLowerCase();
+  const status = extractNumericStatus(err);
+
+  if (
+    errName === 'AbortError' ||
+    errName === 'TimeoutError' ||
+    lower.includes('timeout') ||
+    lower.includes('timed out') ||
+    lower.includes('etimedout') ||
+    lower.includes('aborted')
+  ) {
+    return {
+      status: 504,
+      errorCode: 'TIMEOUT',
+      error: 'انتهت مهلة انتظار الرد من خدمة الذكاء الاصطناعي. يرجى المحاولة مرة أخرى.',
+    };
+  }
+
+  if (
+    lower.includes('api_key_invalid') ||
+    lower.includes('api key not valid') ||
+    lower.includes('invalid api key') ||
+    lower.includes('api key expired')
+  ) {
+    return {
+      status: 400,
+      errorCode: 'INVALID_API_KEY',
+      error: 'مفتاح خدمة الذكاء الاصطناعي غير صالح أو منتهي الصلاحية. يرجى مراجعة إعدادات الخادم.',
+    };
+  }
+
+  if (
+    status === 401 ||
+    status === 403 ||
+    lower.includes('unauthenticated') ||
+    lower.includes('permission_denied') ||
+    lower.includes('permission denied')
+  ) {
+    return {
+      status: status === 401 ? 401 : 403,
+      errorCode: 'AUTH_ERROR',
+      error: 'تعذر التحقق من صلاحية الوصول إلى خدمة Gemini. يرجى مراجعة صلاحيات المفتاح.',
+    };
+  }
+
+  if (
+    status === 404 ||
+    lower.includes('not_found') ||
+    lower.includes('is not found') ||
+    lower.includes('model not found')
+  ) {
+    return {
+      status: 404,
+      errorCode: 'MODEL_NOT_FOUND',
+      error: 'نموذج الذكاء الاصطناعي المستخدم غير متاح حالياً. يرجى التحقق من اسم النموذج.',
+    };
+  }
+
+  if (
+    status === 429 ||
+    lower.includes('resource_exhausted') ||
+    lower.includes('too many requests') ||
+    lower.includes('rate limit')
+  ) {
+    const isQuotaExhausted =
+      lower.includes('exceeded your current quota') ||
+      lower.includes('billing') ||
+      lower.includes('limit: 0') ||
+      lower.includes('quota exceeded') ||
+      lower.includes('daily quota');
+
+    if (isQuotaExhausted) {
+      return {
+        status: 429,
+        errorCode: 'QUOTA_EXHAUSTED',
+        error:
+          'تم استهلاك حصة استخدام خدمة Gemini المتاحة لهذا المفتاح حالياً. يرجى مراجعة الحصة أو الفوترة.',
+      };
+    }
+
+    return {
+      status: 429,
+      errorCode: 'RATE_LIMIT',
+      error: 'تم إرسال طلبات كثيرة خلال وقت قصير. يرجى الانتظار قليلاً ثم المحاولة مرة أخرى.',
+    };
+  }
+
+  if (
+    lower.includes('econnreset') ||
+    lower.includes('econnrefused') ||
+    lower.includes('enotfound') ||
+    lower.includes('eai_again') ||
+    lower.includes('fetch failed')
+  ) {
+    return {
+      status: 502,
+      errorCode: 'NETWORK_ERROR',
+      error: 'تعذر على الخادم الوصول إلى خدمة Gemini مؤقتاً. يرجى المحاولة مرة أخرى.',
+    };
+  }
+
+  if (status === 503 || lower.includes('unavailable') || lower.includes('overloaded')) {
+    return {
+      status: 503,
+      errorCode: 'SERVICE_UNAVAILABLE',
+      error: 'خدمة الذكاء الاصطناعي مزدحمة مؤقتاً الآن. يرجى المحاولة مرة أخرى بعد لحظات.',
+    };
+  }
+
+  return {
+    status: 500,
+    errorCode: 'SERVER_ERROR',
+    error: 'حدث خطأ مؤقت في خادم المساعد الذكي. يرجى المحاولة مرة أخرى.',
+  };
 }

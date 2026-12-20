@@ -3,6 +3,7 @@ import { Volume2 } from 'lucide-react';
 import { COLORS_DATA } from '../data/learningData';
 import { ColorIllustration } from '../components/Illustrations';
 import { playGentleTap, speakArabic } from '../utils/audio';
+import { SpeakButton } from '../components/SpeakButton';
 
 interface ColorsLearningScreenProps {
   soundEnabled: boolean;
@@ -28,9 +29,17 @@ export const ColorsLearningScreen: React.FC<ColorsLearningScreenProps> = ({
           <h2 className="text-[24px] md:text-[28px] font-extrabold text-[#1E293B]">
             تعلم الألوان
           </h2>
-          <p className="text-base md:text-lg text-[#64748B] font-medium">
-            اضغط على كل بطاقة لتتعرف على اللون ومثاله المصور
-          </p>
+          <div className="flex items-center gap-2">
+            <p className="text-base md:text-lg text-[#64748B] font-medium">
+              اضغط على كل بطاقة لتتعرف على اللون ومثاله المصور
+            </p>
+            <SpeakButton
+              text="اضغط على كل بطاقة لتتعرف على اللون ومثاله المصور"
+              lang="ar"
+              enabled={soundEnabled}
+              ariaLabel="استمع لتعليمات درس الألوان"
+            />
+          </div>
         </div>
         <button
           type="button"

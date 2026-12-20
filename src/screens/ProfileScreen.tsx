@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Check,
   Cloud,
@@ -16,6 +16,12 @@ import { computeOverallProgress, toArabicDigits } from '../data/learningData';
 import { SyncStatus } from '../hooks/useOnlineStatus';
 import { PublishedContentManifest } from '../utils/offlineStorage';
 import { PWAInstallButton } from '../components/PWAStatusComponents';
+import {
+  getSpeechStatus,
+  speakArabicText,
+  subscribeSpeechStatus,
+  type SpeechStatusSnapshot,
+} from '../services/speechService';
 
 interface ProfileScreenProps {
   user: UserAccount;
@@ -47,6 +53,11 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   const [nameInput, setNameInput] = useState(user.name);
   const [savedNotice, setSavedNotice] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
+  const [speechStatus, setSpeechStatus] = useState<SpeechStatusSnapshot>(() => getSpeechStatus());
+
+  useEffect(() => {
+    return subscribeSpeechStatus(setSpeechStatus);
+  }, []);
 
   const overallProgress = computeOverallProgress(progress);
 
@@ -133,6 +144,32 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
             }`}
           >
             {progress.soundEnabled ? 'مفعل' : 'مكتوم'}
+          </button>
+        </div>
+
+        <div className="p-4 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="space-y-1 text-right">
+            <div className="text-sm font-extrabold text-[#1E293B]">
+              حالة النطق العربي على هذا الجهاز
+            </div>
+            <div className="text-xs sm:text-sm font-medium text-[#475569]">
+              {speechStatus.statusLabel}
+            </div>
+            {speechStatus.arabicVoiceMode === 'ar-fallback' && (
+              <div className="text-xs font-medium text-[#64748B]">
+                الصوت المصري (ar-EG) غير متوفر على هذا الجهاز، ويتم استخدام نفس الصوت العربي البديل
+                بشكل موحّد في كامل التطبيق.
+              </div>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => void speakArabicText('مرحباً يا صديقي، أنا رفيق', { rate: 0.8 })}
+            className="min-h-[44px] px-4 py-2 rounded-full bg-[#EFF6FF] hover:bg-[#DBEAFE] border border-[#BFDBFE] text-[#1D70B8] text-sm font-bold inline-flex items-center justify-center gap-2 shrink-0 transition-colors"
+          >
+            <Volume2 className="w-4 h-4" />
+            <span>تجربة الصوت العربي</span>
           </button>
         </div>
       </section>

@@ -16,6 +16,7 @@ import { toArabicDigits } from '../data/learningData';
 import { ProgressState, ScreenId } from '../types/rafiq';
 import { ShapeIllustration } from './Illustrations';
 import { playGentleTap, playSuccessChime, playTryAgainNote, speakArabic } from '../utils/audio';
+import { SpeakButton } from './SpeakButton';
 import gateImg from '../assets/images/shapes_island_gate_1796099682288.jpg';
 import meadowImg from '../assets/images/shapes_island_meadow_1796099683602.jpg';
 import celebrationImg from '../assets/images/shapes_island_celebration_1796099684221.jpg';
@@ -476,9 +477,17 @@ export const ShapesIslandStoryView: React.FC<ShapesIslandStoryViewProps> = ({
           </div>
 
           {selectedChoiceId && !isSceneSolved && (
-            <div className="rounded-2xl bg-[#FFF7ED] border border-[#FED7AA] px-4 py-3.5 text-sm md:text-base font-bold text-[#9A3412] flex items-center gap-2.5">
-              <Sparkles className="w-5 h-5 shrink-0 text-[#F59E0B]" />
-              <span>محاولة لطيفة! انظر إلى الشكل المضيء في الأعلى واختر مثله بهدوء 💙</span>
+            <div className="rounded-2xl bg-[#FFF7ED] border border-[#FED7AA] px-4 py-3.5 text-sm md:text-base font-bold text-[#9A3412] flex items-center justify-between gap-2.5">
+              <div className="flex items-center gap-2.5">
+                <Sparkles className="w-5 h-5 shrink-0 text-[#F59E0B]" />
+                <span>محاولة لطيفة! انظر إلى الشكل المضيء في الأعلى واختر مثله بهدوء 💙</span>
+              </div>
+              <SpeakButton
+                text="محاولة لطيفة! انظر إلى الشكل المضيء في الأعلى واختر مثله بهدوء"
+                lang="ar"
+                enabled={progress.soundEnabled}
+                ariaLabel="استمع لرسالة التشجيع"
+              />
             </div>
           )}
 

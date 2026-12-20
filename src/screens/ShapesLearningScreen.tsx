@@ -3,6 +3,7 @@ import { Volume2 } from 'lucide-react';
 import { SHAPES_DATA } from '../data/learningData';
 import { ShapeIllustration } from '../components/Illustrations';
 import { playGentleTap, speakArabic } from '../utils/audio';
+import { SpeakButton } from '../components/SpeakButton';
 
 interface ShapesLearningScreenProps {
   soundEnabled: boolean;
@@ -28,9 +29,17 @@ export const ShapesLearningScreen: React.FC<ShapesLearningScreenProps> = ({
           <h2 className="text-[24px] md:text-[28px] font-extrabold text-[#1E293B]">
             تعلم الأشكال
           </h2>
-          <p className="text-base md:text-lg text-[#64748B] font-medium">
-            اضغط على كل شكل هندسي لاستكشاف خصائصه وأمثلته اليومية
-          </p>
+          <div className="flex items-center gap-2">
+            <p className="text-base md:text-lg text-[#64748B] font-medium">
+              اضغط على كل شكل هندسي لاستكشاف خصائصه وأمثلته اليومية
+            </p>
+            <SpeakButton
+              text="اضغط على كل شكل هندسي لاستكشاف خصائصه وأمثلته اليومية"
+              lang="ar"
+              enabled={soundEnabled}
+              ariaLabel="استمع لتعليمات درس الأشكال"
+            />
+          </div>
         </div>
         <button
           type="button"

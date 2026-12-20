@@ -3,6 +3,7 @@ import { Volume2 } from 'lucide-react';
 import { NUMBERS_DATA, toArabicDigits } from '../data/learningData';
 import { CountingObjectSvg } from '../components/Illustrations';
 import { playGentleTap, speakArabic } from '../utils/audio';
+import { SpeakButton } from '../components/SpeakButton';
 
 interface NumbersLearningScreenProps {
   soundEnabled: boolean;
@@ -39,9 +40,17 @@ export const NumbersLearningScreen: React.FC<NumbersLearningScreenProps> = ({
           <h2 className="text-[24px] md:text-[28px] font-extrabold text-[#1E293B]">
             تعلم الأرقام
           </h2>
-          <p className="text-base md:text-lg text-[#64748B] font-medium">
-            اضغط على الرقم أو على الفواكه والألعاب لتعدّها واحداً تلو الآخر
-          </p>
+          <div className="flex items-center gap-2">
+            <p className="text-base md:text-lg text-[#64748B] font-medium">
+              اضغط على الرقم أو على الفواكه والألعاب لتعدّها واحداً تلو الآخر
+            </p>
+            <SpeakButton
+              text="اضغط على الرقم أو على الفواكه والألعاب لتعدّها واحداً تلو الآخر"
+              lang="ar"
+              enabled={soundEnabled}
+              ariaLabel="استمع لتعليمات درس الأرقام"
+            />
+          </div>
         </div>
         <button
           type="button"

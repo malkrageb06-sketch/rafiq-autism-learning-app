@@ -31,6 +31,7 @@ import {
   ShapeIllustration,
 } from '../components/Illustrations';
 import { playGentleTap, playSuccessChime, playTryAgainNote, speakArabic } from '../utils/audio';
+import { SpeakButton } from '../components/SpeakButton';
 
 interface QuizScreenProps {
   moduleKey: ModuleKey;
@@ -507,7 +508,7 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
 
           <button
             type="button"
-            onClick={() => speakArabic(currentQuestion.prompt, true)}
+            onClick={() => speakArabic(currentQuestion.prompt, soundEnabled)}
             className="min-h-[44px] px-4 py-2 rounded-full bg-[#EFF6FF] hover:bg-[#DBEAFE] text-[#1E40AF] text-sm font-bold inline-flex items-center gap-2 transition-colors"
           >
             <Volume2 className="w-4 h-4" />
@@ -568,58 +569,67 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
             const swatchHex = opt.colorHex ?? colorObj?.hex;
 
             return (
-              <button
-                key={opt.id}
-                type="button"
-                onClick={() => handleAnswer(opt.id)}
-                className={`min-h-[132px] md:min-h-[152px] rounded-3xl border-2 p-5 flex flex-col items-center justify-center gap-3 transition-all duration-200 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4A90E2] ${
-                  isCorrectCard
-                    ? 'bg-[#F0FDF4] border-[#66BB6A] ring-4 ring-[#66BB6A]/25'
-                    : isWrongCard
-                    ? 'bg-[#FFF7ED] border-[#FFA726]'
-                    : 'bg-white border-[#E2E8F0] hover:border-[#4A90E2] hover:bg-[#F8FAFC]'
-                }`}
-              >
-                {swatchHex && (
-                  <div
-                    className="w-16 h-16 md:w-20 md:h-20 rounded-full border-4 border-white shadow-md"
-                    style={{ backgroundColor: swatchHex }}
-                    aria-hidden="true"
-                  />
-                )}
+              <div key={opt.id} className="relative">
+                <SpeakButton
+                  text={opt.label}
+                  lang="ar"
+                  enabled={soundEnabled}
+                  stopPropagation
+                  ariaLabel={`استمع للخيار ${opt.label}`}
+                  className="absolute top-3 left-3 z-10"
+                />
+                <button
+                  type="button"
+                  onClick={() => handleAnswer(opt.id)}
+                  className={`w-full min-h-[132px] md:min-h-[152px] rounded-3xl border-2 p-5 flex flex-col items-center justify-center gap-3 transition-all duration-200 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4A90E2] ${
+                    isCorrectCard
+                      ? 'bg-[#F0FDF4] border-[#66BB6A] ring-4 ring-[#66BB6A]/25'
+                      : isWrongCard
+                      ? 'bg-[#FFF7ED] border-[#FFA726]'
+                      : 'bg-white border-[#E2E8F0] hover:border-[#4A90E2] hover:bg-[#F8FAFC]'
+                  }`}
+                >
+                  {swatchHex && (
+                    <div
+                      className="w-16 h-16 md:w-20 md:h-20 rounded-full border-4 border-white shadow-md"
+                      style={{ backgroundColor: swatchHex }}
+                      aria-hidden="true"
+                    />
+                  )}
 
-                {opt.visualType === 'shape' && (
-                  <ShapeIllustration
-                    shapeId={opt.id as 'circle' | 'square' | 'triangle' | 'rectangle'}
-                    size={76}
-                  />
-                )}
+                  {opt.visualType === 'shape' && (
+                    <ShapeIllustration
+                      shapeId={opt.id as 'circle' | 'square' | 'triangle' | 'rectangle'}
+                      size={76}
+                    />
+                  )}
 
-                {opt.visualType === 'number' && (
-                  <span className="text-4xl md:text-5xl font-extrabold text-[#4A90E2] tabular-nums">
-                    {opt.label}
-                  </span>
-                )}
+                  {opt.visualType === 'number' && (
+                    <span className="text-4xl md:text-5xl font-extrabold text-[#4A90E2] tabular-nums">
+                      {opt.label}
+                    </span>
+                  )}
 
-                {opt.visualType === 'emotion' && (
-                  <EmotionIllustration
-                    emotionId={opt.id as 'happy' | 'sad' | 'worried' | 'tired'}
-                    size={84}
-                  />
-                )}
+                  {opt.visualType === 'emotion' && (
+                    <EmotionIllustration
+                      emotionId={opt.id as 'happy' | 'sad' | 'worried' | 'tired'}
+                      size={84}
+                    />
+                  )}
 
-                {opt.visualType === 'emoji' && opt.emoji && (
-                  <span className="text-5xl" aria-hidden="true">
-                    {opt.emoji}
-                  </span>
-                )}
+                  {opt.visualType === 'emoji' && opt.emoji && (
+                    <span className="text-5xl" aria-hidden="true">
+                      {opt.emoji}
+                    </span>
+                  )}
 
-                {opt.visualType !== 'number' && (
-                  <span className="text-lg md:text-xl font-extrabold text-[#1E293B]">
-                    {opt.label}
-                  </span>
-                )}
-              </button>
+                  {opt.visualType !== 'number' && (
+                    <span className="text-lg md:text-xl font-extrabold text-[#1E293B]">
+                      {opt.label}
+                    </span>
+                  )}
+                </button>
+              </div>
             );
           })}
         </div>
@@ -638,6 +648,12 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
                   +{toArabicDigits(tierConfig.starsPerQuestion)} نجوم أضيفت لرصيدك
                 </div>
               </div>
+              <SpeakButton
+                text={`أحسنت! أضيفت ${toArabicDigits(tierConfig.starsPerQuestion)} نجوم لرصيدك`}
+                lang="ar"
+                enabled={soundEnabled}
+                ariaLabel="استمع لرسالة التشجيع"
+              />
             </div>
 
             <button
@@ -653,9 +669,15 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
         {status === 'wrong' && (
           <div
             role="status"
-            className="p-4 rounded-2xl bg-[#FFF7ED] border-2 border-[#FFA726] text-[#9A3412] text-lg font-bold"
+            className="p-4 rounded-2xl bg-[#FFF7ED] border-2 border-[#FFA726] text-[#9A3412] text-lg font-bold flex items-center justify-center gap-2.5"
           >
-            حاول مرة أخرى · يمكنك اختيار بطاقة أخرى بهدوء
+            <span>حاول مرة أخرى · يمكنك اختيار بطاقة أخرى بهدوء</span>
+            <SpeakButton
+              text="حاول مرة أخرى، يمكنك اختيار بطاقة أخرى بهدوء"
+              lang="ar"
+              enabled={soundEnabled}
+              ariaLabel="استمع لرسالة المحاولة"
+            />
           </div>
         )}
       </div>

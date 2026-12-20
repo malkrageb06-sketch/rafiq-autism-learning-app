@@ -11,6 +11,7 @@ import {
   speakLocalArabic,
   speakLocalEnglish,
 } from '../utils/audio';
+import { SpeakButton } from './SpeakButton';
 
 interface AlphabetQuizViewProps {
   title: string;
@@ -145,9 +146,17 @@ export const AlphabetQuizView: React.FC<AlphabetQuizViewProps> = ({
             <div className="text-xs font-extrabold text-[#1D70B8] tabular-nums">
               {title} · سؤال {toArabicDigits(questionIndex + 1)} من {toArabicDigits(questions.length)}
             </div>
-            <h3 className="text-lg md:text-xl font-extrabold text-[#1E293B]">
-              {currentQuestion.promptArabic}
-            </h3>
+            <div className="flex items-center gap-2">
+              <h3 className="text-lg md:text-xl font-extrabold text-[#1E293B]">
+                {currentQuestion.promptArabic}
+              </h3>
+              <SpeakButton
+                text={currentQuestion.promptArabic}
+                lang="ar"
+                enabled={soundEnabled}
+                ariaLabel="استمع للسؤال"
+              />
+            </div>
           </div>
         </div>
 
@@ -271,9 +280,17 @@ export const AlphabetQuizView: React.FC<AlphabetQuizViewProps> = ({
 
       {/* Unlimited Retries Calm Feedback */}
       {wrongOptionIds.length > 0 && !isCorrectInRun && (
-        <div className="rounded-2xl bg-[#FFF7ED] border border-[#FED7AA] px-4 py-3.5 text-base font-extrabold text-[#9A3412] flex items-center gap-2.5">
-          <Sparkles className="w-5 h-5 text-[#F59E0B] shrink-0" />
-          <span>حاول مرة أخرى يا بطل!</span>
+        <div className="rounded-2xl bg-[#FFF7ED] border border-[#FED7AA] px-4 py-3.5 text-base font-extrabold text-[#9A3412] flex items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2.5">
+            <Sparkles className="w-5 h-5 text-[#F59E0B] shrink-0" />
+            <span>حاول مرة أخرى يا بطل!</span>
+          </div>
+          <SpeakButton
+            text="حاول مرة أخرى يا بطل"
+            lang="ar"
+            enabled={soundEnabled}
+            ariaLabel="استمع لرسالة التشجيع"
+          />
         </div>
       )}
 
@@ -284,6 +301,12 @@ export const AlphabetQuizView: React.FC<AlphabetQuizViewProps> = ({
             <div className="flex items-center gap-2 text-[#14532D] text-lg font-extrabold">
               <Sparkles className="w-5 h-5 text-[#16A34A]" />
               <span>أحسنت! إجابة رائعة!</span>
+              <SpeakButton
+                text="أحسنت! إجابة رائعة"
+                lang="ar"
+                enabled={soundEnabled}
+                ariaLabel="استمع لرسالة التهنئة"
+              />
             </div>
             <div className="text-xs md:text-sm font-bold text-[#166534] tabular-nums">
               {justEarnedNewStars ? (

@@ -21,6 +21,7 @@ import { LifeSkillVideoPlayer } from '../components/LifeSkillVideoPlayer';
 import { RafiqMascotPose } from '../components/RafiqMascotPose';
 import { listSavedLifeSkillVideoIds } from '../utils/offlineStorage';
 import { playGentleTap, playSuccessChime, playTryAgainNote, speakArabic } from '../utils/audio';
+import { SpeakButton } from '../components/SpeakButton';
 
 interface LifeSkillsScreenProps {
   progress: ProgressState;
@@ -514,8 +515,15 @@ export const LifeSkillsScreen: React.FC<LifeSkillsScreenProps> = ({
                   {currentStep.description}
                 </p>
 
-                <div className="rounded-2xl bg-white/90 border border-[#E2E8F0] px-4 py-3 text-sm font-semibold text-[#475569]">
-                  💡 نصيحة رفيق: {currentStep.calmTip}
+                <div className="rounded-2xl bg-white/90 border border-[#E2E8F0] px-4 py-3 text-sm font-semibold text-[#475569] flex items-center justify-between gap-2.5">
+                  <span>💡 نصيحة رفيق: {currentStep.calmTip}</span>
+                  <SpeakButton
+                    text={`نصيحة رفيق: ${currentStep.calmTip}`}
+                    lang="ar"
+                    enabled={progress.soundEnabled}
+                    rate={speechRate}
+                    ariaLabel="استمع لنصيحة رفيق"
+                  />
                 </div>
 
                 <div className="pt-1 flex flex-wrap items-center gap-3">
@@ -685,12 +693,21 @@ export const LifeSkillsScreen: React.FC<LifeSkillsScreenProps> = ({
 
               {/* Friendly Hint on Retry */}
               {hasCheckedWrong && (
-                <div className="rounded-2xl bg-[#FFF7ED] border border-[#FED7AA] px-4 py-3.5 text-sm md:text-base font-bold text-[#9A3412] flex items-center gap-2.5">
-                  <Sparkles className="w-5 h-5 text-[#F59E0B] shrink-0" />
-                  <span>
-                    محاولة رائعة! البطاقات الخضراء في مكانها الصحيح. اضغط على البطاقات البرتقالية
-                    لإعادة ترتيبها بهدوء 💙
-                  </span>
+                <div className="rounded-2xl bg-[#FFF7ED] border border-[#FED7AA] px-4 py-3.5 text-sm md:text-base font-bold text-[#9A3412] flex items-center justify-between gap-2.5">
+                  <div className="flex items-center gap-2.5">
+                    <Sparkles className="w-5 h-5 text-[#F59E0B] shrink-0" />
+                    <span>
+                      محاولة رائعة! البطاقات الخضراء في مكانها الصحيح. اضغط على البطاقات البرتقالية
+                      لإعادة ترتيبها بهدوء 💙
+                    </span>
+                  </div>
+                  <SpeakButton
+                    text="محاولة رائعة! البطاقات الخضراء في مكانها الصحيح. اضغط على البطاقات البرتقالية لإعادة ترتيبها بهدوء"
+                    lang="ar"
+                    enabled={progress.soundEnabled}
+                    rate={speechRate}
+                    ariaLabel="استمع لرسالة التشجيع"
+                  />
                 </div>
               )}
 

@@ -23,6 +23,7 @@ import {
 import { toArabicDigits } from '../data/learningData';
 import { ProgressState, ScreenId } from '../types/rafiq';
 import { StoryVideoPlayer } from '../components/StoryVideoPlayer';
+import { SpeakButton } from '../components/SpeakButton';
 import { RafiqMascotPose } from '../components/RafiqMascotPose';
 import { playGentleTap, playSuccessChime, playTryAgainNote, speakArabic } from '../utils/audio';
 
@@ -540,9 +541,17 @@ export const InteractiveStoryScreen: React.FC<InteractiveStoryScreenProps> = ({
 
           {/* Friendly Retry Feedback */}
           {wrongChoiceIds.length > 0 && !isSolvedInRun && (
-            <div className="rounded-2xl bg-[#FFF7ED] border border-[#FED7AA] px-4 py-3.5 text-sm md:text-base font-bold text-[#9A3412] flex items-center gap-2.5">
-              <Sparkles className="w-5 h-5 shrink-0 text-[#F59E0B]" />
-              <span>محاولة جميلة! خذ وقتك وجرّب خياراً آخر بكل هدوء 💙</span>
+            <div className="rounded-2xl bg-[#FFF7ED] border border-[#FED7AA] px-4 py-3.5 text-sm md:text-base font-bold text-[#9A3412] flex items-center justify-between gap-2.5">
+              <div className="flex items-center gap-2.5">
+                <Sparkles className="w-5 h-5 shrink-0 text-[#F59E0B]" />
+                <span>محاولة جميلة! خذ وقتك وجرّب خياراً آخر بكل هدوء 💙</span>
+              </div>
+              <SpeakButton
+                text="محاولة جميلة! خذ وقتك وجرّب خياراً آخر بكل هدوء"
+                lang="ar"
+                enabled={progress.soundEnabled}
+                ariaLabel="استمع لرسالة التشجيع"
+              />
             </div>
           )}
 

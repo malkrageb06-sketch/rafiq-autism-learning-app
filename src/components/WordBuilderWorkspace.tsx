@@ -22,6 +22,7 @@ import {
   speakLocalArabic,
   speakLocalEnglish,
 } from '../utils/audio';
+import { SpeakButton } from './SpeakButton';
 
 interface WordBuilderWorkspaceProps {
   item: WordBuildingItem;
@@ -410,13 +411,27 @@ export const WordBuilderWorkspace: React.FC<WordBuilderWorkspaceProps> = ({
           {/* Rafiq Mascot Guide */}
           <div className="w-full md:w-64 rounded-3xl bg-white/95 border border-[#E2E8F0] p-4 flex flex-col items-center text-center gap-2 shrink-0">
             <RafiqMascotPose pose={rafiqPose} size={86} />
-            <p className="text-sm font-extrabold text-[#1E293B]">
-              {status === 'correct'
-                ? 'رائع يا بطل! إجابة ممتازة!'
-                : status === 'try-again'
-                ? 'اقتربت كثيراً! جرّب ترتيب الحروف مرة أخرى'
-                : 'اضغط على الحروف أو اسحبها إلى الخانات بالترتيب'}
-            </p>
+            <div className="flex items-center justify-center gap-1.5">
+              <p className="text-sm font-extrabold text-[#1E293B]">
+                {status === 'correct'
+                  ? 'رائع يا بطل! إجابة ممتازة!'
+                  : status === 'try-again'
+                  ? 'اقتربت كثيراً! جرّب ترتيب الحروف مرة أخرى'
+                  : 'اضغط على الحروف أو اسحبها إلى الخانات بالترتيب'}
+              </p>
+              <SpeakButton
+                text={
+                  status === 'correct'
+                    ? 'رائع يا بطل! إجابة ممتازة'
+                    : status === 'try-again'
+                    ? 'اقتربت كثيراً! جرّب ترتيب الحروف مرة أخرى'
+                    : 'اضغط على الحروف أو اسحبها إلى الخانات بالترتيب'
+                }
+                lang="ar"
+                enabled={soundEnabled}
+                ariaLabel="استمع لإرشادات رفيق"
+              />
+            </div>
             {isAlreadyCompleted && status !== 'correct' && (
               <span className="inline-flex items-center gap-1 text-xs font-extrabold text-[#166534]">
                 <CheckCircle2 className="w-4 h-4 text-[#4CAF50]" />
@@ -428,11 +443,19 @@ export const WordBuilderWorkspace: React.FC<WordBuilderWorkspaceProps> = ({
 
         {/* Visual Hint Banner when Hint is used */}
         {showHintText && (
-          <div className="rounded-2xl bg-[#FEFCE8] border border-[#FDE047] px-4 py-3 flex items-center gap-3 text-right">
-            <Lightbulb className="w-5 h-5 text-[#CA8A04] shrink-0" />
-            <p className="text-sm md:text-base font-bold text-[#854D0E]">
-              تلميح رفيق: {item.hintText}
-            </p>
+          <div className="rounded-2xl bg-[#FEFCE8] border border-[#FDE047] px-4 py-3 flex items-center justify-between gap-3 text-right">
+            <div className="flex items-center gap-3">
+              <Lightbulb className="w-5 h-5 text-[#CA8A04] shrink-0" />
+              <p className="text-sm md:text-base font-bold text-[#854D0E]">
+                تلميح رفيق: {item.hintText}
+              </p>
+            </div>
+            <SpeakButton
+              text={`تلميح رفيق: ${item.hintText}`}
+              lang="ar"
+              enabled={soundEnabled}
+              ariaLabel="استمع للتلميح"
+            />
           </div>
         )}
 
@@ -585,6 +608,12 @@ export const WordBuilderWorkspace: React.FC<WordBuilderWorkspaceProps> = ({
               <div className="flex items-center justify-center sm:justify-start gap-2 text-lg md:text-xl font-extrabold text-[#166534]">
                 <CheckCircle2 className="w-6 h-6 text-[#4CAF50]" />
                 <span>أحسنت يا بطل! لقد كوّنت الكلمة بنجاح!</span>
+                <SpeakButton
+                  text="أحسنت يا بطل! لقد كوّنت الكلمة بنجاح"
+                  lang="ar"
+                  enabled={soundEnabled}
+                  ariaLabel="استمع لرسالة التهنئة"
+                />
               </div>
               <div className="flex items-center justify-center sm:justify-start gap-2 text-sm font-extrabold text-[#854D0E]">
                 <Star className="w-4 h-4 fill-[#FFC107] text-[#D97706]" />
@@ -614,9 +643,17 @@ export const WordBuilderWorkspace: React.FC<WordBuilderWorkspaceProps> = ({
 
         {status === 'try-again' && (
           <div className="rounded-3xl bg-[#FFFBEB] border-2 border-[#FDE68A] p-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-right">
-            <p className="text-base md:text-lg font-extrabold text-[#B45309]">
-              محاولة جميلة! هيا نجرب مرة أخرى.
-            </p>
+            <div className="flex items-center gap-2">
+              <p className="text-base md:text-lg font-extrabold text-[#B45309]">
+                محاولة جميلة! هيا نجرب مرة أخرى.
+              </p>
+              <SpeakButton
+                text="محاولة جميلة! هيا نجرب مرة أخرى"
+                lang="ar"
+                enabled={soundEnabled}
+                ariaLabel="استمع لرسالة المحاولة"
+              />
+            </div>
             <div className="flex items-center gap-2">
               <button
                 type="button"
