@@ -436,6 +436,7 @@ export const InteractiveStoryScreen: React.FC<InteractiveStoryScreenProps> = ({
         activePose={activePose}
         isChallengeSolved={isSolvedInRun}
         soundEnabled={progress.soundEnabled}
+        fallbackVideoUrl={currentScene.kind === 'intro' ? activeStory.defaultVideoPath : undefined}
       />
 
       {/* Narration Card */}

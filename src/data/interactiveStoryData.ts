@@ -370,6 +370,8 @@ export interface LibraryStoryDefinition {
   cardEmoji: string;
   awardTitle: string;
   badgeId: 'colors-hero' | 'numbers-hero';
+  /** Optional local MP4 path served from /public/videos/ (falls back silently if missing) */
+  defaultVideoPath?: string;
   accentColor: string;
   cardBg: string;
   cardBorder: string;
@@ -383,6 +385,7 @@ export const COLOR_KINGDOM_STORY: LibraryStoryDefinition = {
   cardEmoji: '🎨',
   awardTitle: 'وسام بطل الألوان',
   badgeId: 'colors-hero',
+  defaultVideoPath: '/videos/color-kingdom.mp4',
   accentColor: '#E5534B',
   cardBg: '#FEF2F2',
   cardBorder: '#FECACA',
@@ -523,6 +526,7 @@ export const NUMBER_TREASURE_STORY: LibraryStoryDefinition = {
   cardEmoji: '🗺️',
   awardTitle: 'وسام بطل الأرقام',
   badgeId: 'numbers-hero',
+  defaultVideoPath: '/videos/number-treasure.mp4',
   accentColor: '#4A90E2',
   cardBg: '#EFF6FF',
   cardBorder: '#BFDBFE',

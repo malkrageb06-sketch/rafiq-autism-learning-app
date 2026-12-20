@@ -3,13 +3,14 @@ import { Film, Pause, Play, RotateCcw, Volume2 } from 'lucide-react';
 import { LibraryStoryScene, RafiqStoryPose, StorySceneVisualType } from '../data/interactiveStoryData';
 import { toArabicDigits } from '../data/learningData';
 import { RafiqMascotPose } from './RafiqMascotPose';
-import { playGentleTap, speakArabic } from '../utils/audio';
+import { playGentleTap, speakArabic, stopSpeaking } from '../utils/audio';
 
 interface StoryVideoPlayerProps {
   scene: LibraryStoryScene;
   activePose: RafiqStoryPose;
   isChallengeSolved: boolean;
   soundEnabled: boolean;
+  fallbackVideoUrl?: string;
   onPlaybackEnded?: () => void;
 }
 
@@ -259,22 +260,68 @@ export const StoryVideoPlayer: React.FC<StoryVideoPlayerProps> = ({
   activePose,
   isChallengeSolved,
   soundEnabled,
+  fallbackVideoUrl,
   onPlaybackEnded,
 }) => {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [videoFailed, setVideoFailed] = useState(false);
-  const [isPlayingPlaceholder, setIsPlayingPlaceholder] = useState(true);
+  const [videoCheckState, setVideoCheckState] = useState<'idle' | 'available' | 'missing'>('idle');
+  const [isVideoPlaying, setIsVideoPlaying] = useState(false);
+  const [isPlayingPlaceholder, setIsPlayingPlaceholder] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const endedRef = useRef(false);
 
-  const hasMp4Video = Boolean(scene.videoUrl) && !videoFailed;
+  const candidateVideoUrl = scene.videoUrl ?? fallbackVideoUrl ?? null;
+  const hasMp4Video = Boolean(candidateVideoUrl) && videoCheckState === 'available' && !videoFailed;
 
   useEffect(() => {
     setVideoFailed(false);
+    setIsVideoPlaying(false);
     setElapsed(0);
-    setIsPlayingPlaceholder(true);
+    setIsPlayingPlaceholder(false);
     endedRef.current = false;
-  }, [scene.id]);
+
+    if (!candidateVideoUrl) {
+      setVideoCheckState('missing');
+      return;
+    }
+
+    let cancelled = false;
+    setVideoCheckState('idle');
+
+    // Silently check that the static MP4 actually exists and is not an SPA HTML fallback
+    void (async () => {
+      try {
+        const res = await fetch(candidateVideoUrl, {
+          method: 'HEAD',
+          cache: 'no-cache',
+        });
+        if (cancelled) return;
+
+        if (res.status === 405) {
+          // Host blocks HEAD — let the <video> element verify and fall back via onError
+          setVideoCheckState('available');
+          return;
+        }
+
+        const contentType = (res.headers.get('content-type') || '').toLowerCase();
+        const isVideoResponse =
+          res.ok &&
+          !contentType.includes('text/html') &&
+          (contentType.startsWith('video/') || contentType.includes('octet-stream') || contentType === '');
+
+        setVideoCheckState(isVideoResponse ? 'available' : 'missing');
+      } catch {
+        if (!cancelled) {
+          setVideoCheckState('missing');
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [scene.id, candidateVideoUrl]);
 
   // Smooth calm playback progress for placeholder illustration mode
   useEffect(() => {
@@ -304,7 +351,8 @@ export const StoryVideoPlayer: React.FC<StoryVideoPlayerProps> = ({
     playGentleTap(soundEnabled);
     if (hasMp4Video && videoRef.current) {
       if (videoRef.current.paused) {
-        void videoRef.current.play();
+        stopSpeaking();
+        void videoRef.current.play().catch(() => {});
       } else {
         videoRef.current.pause();
       }
@@ -323,8 +371,9 @@ export const StoryVideoPlayer: React.FC<StoryVideoPlayerProps> = ({
   const handleReplayClip = () => {
     playGentleTap(soundEnabled);
     if (hasMp4Video && videoRef.current) {
+      stopSpeaking();
       videoRef.current.currentTime = 0;
-      void videoRef.current.play();
+      void videoRef.current.play().catch(() => {});
       return;
     }
     setElapsed(0);
@@ -366,17 +415,28 @@ export const StoryVideoPlayer: React.FC<StoryVideoPlayerProps> = ({
           </button>
         </div>
 
-        {hasMp4Video ? (
-          <div className="my-3 rounded-2xl overflow-hidden bg-black/90 border border-[#CBD5E1]">
+        {hasMp4Video && candidateVideoUrl ? (
+          <div className="my-3 rounded-2xl overflow-hidden bg-[#0F172A] border border-[#CBD5E1]">
             <video
               ref={videoRef}
-              src={scene.videoUrl}
+              src={candidateVideoUrl}
               controls
               playsInline
               preload="metadata"
-              onEnded={() => onPlaybackEnded?.()}
-              onError={() => setVideoFailed(true)}
-              className="w-full max-h-[280px] object-contain mx-auto"
+              onPlay={() => {
+                stopSpeaking();
+                setIsVideoPlaying(true);
+              }}
+              onPause={() => setIsVideoPlaying(false)}
+              onEnded={() => {
+                setIsVideoPlaying(false);
+                onPlaybackEnded?.();
+              }}
+              onError={() => {
+                setIsVideoPlaying(false);
+                setVideoFailed(true);
+              }}
+              className="w-full aspect-video max-h-[380px] object-contain mx-auto bg-[#0F172A]"
             />
           </div>
         ) : (
@@ -405,34 +465,42 @@ export const StoryVideoPlayer: React.FC<StoryVideoPlayerProps> = ({
         )}
       </div>
 
-      {/* Calm Playback Bar */}
-      {!hasMp4Video && (
-        <div className="px-4 py-3 bg-[#F8FAFC] border-t border-[#E2E8F0] flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={handleTogglePlay}
-              className="min-h-[44px] px-4 rounded-full bg-[#4A90E2] hover:bg-[#3B7FD0] text-white text-sm font-extrabold inline-flex items-center gap-1.5 transition-colors"
-            >
-              {isPlayingPlaceholder ? (
-                <Pause className="w-4 h-4" />
-              ) : (
-                <Play className="w-4 h-4 fill-white" />
-              )}
-              <span>{isPlayingPlaceholder ? 'إيقاف مؤقت' : 'تشغيل المشهد'}</span>
-            </button>
+      {/* Calm Playback Bar (shared for real MP4 video and placeholder illustration) */}
+      <div className="px-4 py-3.5 bg-[#F8FAFC] border-t border-[#E2E8F0] flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={handleTogglePlay}
+            className="min-h-[44px] px-5 rounded-full bg-[#4A90E2] hover:bg-[#3B7FD0] text-white text-sm font-extrabold inline-flex items-center gap-1.5 transition-colors"
+          >
+            {(hasMp4Video ? isVideoPlaying : isPlayingPlaceholder) ? (
+              <Pause className="w-4 h-4" />
+            ) : (
+              <Play className="w-4 h-4 fill-white" />
+            )}
+            <span>
+              {hasMp4Video
+                ? isVideoPlaying
+                  ? 'إيقاف مؤقت'
+                  : 'تشغيل الفيديو'
+                : isPlayingPlaceholder
+                  ? 'إيقاف مؤقت'
+                  : 'تشغيل المشهد'}
+            </span>
+          </button>
 
-            <button
-              type="button"
-              onClick={handleReplayClip}
-              className="min-h-[44px] min-w-[44px] px-3 rounded-full bg-white hover:bg-[#F1F5F9] border border-[#E2E8F0] text-[#475569] inline-flex items-center justify-center gap-1.5 text-sm font-bold transition-colors"
-              aria-label="إعادة عرض المشهد"
-            >
-              <RotateCcw className="w-4 h-4" />
-              <span className="hidden sm:inline">إعادة</span>
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={handleReplayClip}
+            className="min-h-[44px] min-w-[44px] px-4 rounded-full bg-white hover:bg-[#F1F5F9] border border-[#CBD5E1] text-[#1E293B] inline-flex items-center justify-center gap-1.5 text-sm font-extrabold transition-colors"
+            aria-label={hasMp4Video ? 'إعادة الفيديو' : 'إعادة عرض المشهد'}
+          >
+            <RotateCcw className="w-4 h-4" />
+            <span>{hasMp4Video ? 'إعادة الفيديو' : 'إعادة'}</span>
+          </button>
+        </div>
 
+        {!hasMp4Video && (
           <div className="flex-1 min-w-[140px] flex items-center gap-3">
             <div className="flex-1 h-2.5 bg-[#E2E8F0] rounded-full overflow-hidden">
               <div
@@ -445,8 +513,8 @@ export const StoryVideoPlayer: React.FC<StoryVideoPlayerProps> = ({
               {toArabicDigits(0)}:{toArabicDigits(scene.durationSeconds).padStart(2, '٠')}
             </span>
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 };
